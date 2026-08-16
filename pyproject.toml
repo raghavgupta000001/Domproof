@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "domproof"
+version = "0.5.0"
+description = "Verified browser workflow compiler for repository searches"
+requires-python = ">=3.11"
+dependencies = [
+ "fastapi>=0.120,<1", "uvicorn[standard]>=0.35,<1", "redis>=6.4,<9", "opentelemetry-sdk>=1.36,<2",
+ "httpx==0.29.0", "playwright==1.66.1",
+ "pydantic==2.14.4", "psycopg[binary]==3.3.11"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=1", "ruff>=0.12"]
+
+[project.scripts]
+domproof = "domproof.cli:main"
+
+[tool.setuptools]
+packages = ["domproof"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
