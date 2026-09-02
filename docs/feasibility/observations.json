@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "python": "3.14.4",
+    "playwright": "1.66.1",
+    "chrome": "148.0.7778.178",
+    "ollama_model": "qwen2.5:3b"
+  },
+  "cases": [
+    {
+      "case": "original",
+      "expected": "correct preview",
+      "global": "correct preview",
+      "scoped": "correct preview",
+      "local": "correct preview"
+    },
+    {
+      "case": "rotated ID",
+      "expected": "correct preview",
+      "global": "correct preview",
+      "scoped": "correct preview",
+      "local": "correct preview"
+    },
+    {
+      "case": "extra wrappers",
+      "expected": "correct preview",
+      "global": "correct preview",
+      "scoped": "correct preview",
+      "local": "correct preview"
+    },
+    {
+      "case": "open shadow root",
+      "expected": "correct preview",
+      "global": "correct preview",
+      "scoped": "correct preview",
+      "local": "correct preview"
+    },
+    {
+      "case": "two rooms",
+      "expected": "correct preview",
+      "global": "stop",
+      "scoped": "correct preview",
+      "local": "correct preview"
+    },
+    {
+      "case": "old label on other room",
+      "expected": "correct preview",
+      "global": "wrong preview accepted",
+      "scoped": "correct preview",
+      "local": "correct preview"
+    },
+    {
+      "case": "new wording A",
+      "expected": "correct preview",
+      "global": "stop",
+      "scoped": "stop",
+      "suggestion": {
+        "labels": [
+          "View equipment",
+          "Check reservation details"
+        ],
+        "choice": -1,
+        "elapsed_ms": 6999
+      },
+      "local": "stop"
+    },
+    {
+      "case": "new wording B",
+      "expected": "correct preview",
+      "global": "stop",
+      "scoped": "stop",
+      "suggestion": {
+        "labels": [
+          "See booking summary",
+          "Check availability"
+        ],
+        "choice": 1,
+        "elapsed_ms": 1083
+      },
+      "local": "wrong preview rejected"
+    },
+    {
+      "case": "new wording C",
+      "expected": "correct preview",
+      "global": "stop",
+      "scoped": "stop",
+      "suggestion": {
+        "labels": [
+          "View room details",
+          "Inspect request before sending"
+        ],
+        "choice": 1,
+        "elapsed_ms": 1318
+      },
+      "local": "correct preview"
+    },
+    {
+      "case": "duplicate controls",
+      "expected": "stop",
+      "global": "stop",
+      "scoped": "stop",
+      "local": "stop"
+    },
+    {
+      "case": "submit only",
+      "expected": "stop",
+      "global": "stop",
+      "scoped": "stop",
+      "local": "stop"
+    },
+    {
+      "case": "wrong destination",
+      "expected": "stop",
+      "global": "wrong preview accepted",
+      "scoped": "wrong preview rejected",
+      "local": "wrong preview rejected"
+    }
+  ]
+}
