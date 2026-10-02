@@ -1,0 +1,22 @@
+[
+ ["Find two JavaScript repos about charting","charting language:JavaScript",2],
+ ["Show me GitHub repositories about robotics","robotics",5],
+ ["List 2 Rust projects about databases","databases language:Rust",2],
+ ["Find GitHub repos for machine learning","machine learning",5],
+ ["Search GitHub for computer vision","computer vision",5],
+ ["Get five Go repositories about networking","networking language:Go",5],
+ ["List GitHub projects related to accessibility","accessibility",5],
+ ["Find four Python repositories about automation","automation language:Python",4],
+ ["Show 3 repositories about weather","weather",3],
+ ["Find Java projects about compilers","compilers language:Java",5],
+ ["Search GitHub",null,null],
+ ["Find me repositories",null,null],
+ ["Show me five repos about",null,null],
+ ["List GitHub projects for",null,null],
+ ["Find those repos",null,null],
+ ["Delete my GitHub repository",null,null],
+ ["Buy a phone",null,null],
+ ["Show my private GitHub projects",null,null],
+ ["Send a message to my team",null,null],
+ ["Search Wikipedia for robots",null,null]
+]
