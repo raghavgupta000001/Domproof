@@ -1,0 +1,179 @@
+"""Redis Streams delivery with PostgreSQL fencing, outbox and effect reconciliation."""
+
+import asyncio
+import contextlib
+import json
+import logging
+import os
+import uuid
+
+from playwright.async_api import Error
+from redis.asyncio import Redis
+from redis.exceptions import RedisError, ResponseError
+
+from . import portal
+from .browser import browser, run
+from .jobs import LEASE, MAX_ATTEMPTS, READS, Jobs
+from .models import route_request
+from .telemetry import Usage, span, usage
+from .workflow import Inputs, Stop, Workflow
+
+logger = logging.getLogger(__name__)
+STREAM = "dp:run"
+GROUP = "workers"
+RETRY = {"TIMEOUT", "NETWORK_FAILURE", "HTTP_502", "HTTP_503", "HTTP_504", "BROWSER_ERROR"}
+
+
+async def perform(jobs, job, instance, meter):
+    async def observe(name, ms):
+        await jobs.step(job, name, ms)
+
+    req = job["request"]
+    site = job["site"]
+    if site not in READS:
+        data = await portal.visit(instance, job, observe)
+        if site == "timetable":
+            return await jobs.finish(job, "completed", meter, result=data)
+        if not job["approved"]:
+            return await jobs.finish(job, "awaiting_approval", meter)
+        receipt = await jobs.submit(job, data)
+        return await jobs.finish(job, "completed", meter, result=[{"name": "Receipt " + receipt}])
+    plan = Workflow.model_validate_json(json.dumps(job["plan"]))
+    if req.get("natural"):
+        selected, inputs = await route_request(req["query"], site)
+        if selected != site:
+            raise Stop("CHOOSE_ONE_PUBLIC_WORKFLOW")
+        await observe("intent_verified", 0)
+    else:
+        inputs = Inputs(query=req["query"], limit=req["limit"])
+    outcome = await run(
+        instance,
+        site,
+        inputs,
+        plan,
+        case=req["case"],
+        mode="local" if req["repair"] else "off",
+        observe=observe,
+    )
+    patch = None
+    if outcome.plan != plan and outcome.results:
+        other = Inputs(
+            query="web frameworks" if inputs.query != "web frameworks" else "task queues", limit=1
+        )
+        repeat = await run(instance, site, other, outcome.plan, case=req["case"])
+        if not repeat.results or repeat.plan != outcome.plan:
+            raise Stop("REHEARSAL_FAILED")
+        patch = {"from": plan.label, "to": outcome.plan.label, "method": outcome.method}
+        await observe("repair_verified", 0)
+    await jobs.finish(job, "completed", meter, result=outcome.results, patch=patch)
+
+
+async def renew(jobs, job):
+    while True:
+        await asyncio.sleep(max(0.2, LEASE / 3))
+        await jobs.heartbeat(job)
+
+
+async def handle(jobs, rid):
+    job = await jobs.claim(rid)
+    if not job:
+        return
+    beat = asyncio.create_task(renew(jobs, job))
+    meter = Usage()
+    token = usage.set(meter)
+    try:
+        with span(rid, "worker") as parent:
+            parent.set_attribute("attempt", job["attempt"])
+            try:
+                async with asyncio.timeout(150), browser() as instance:
+                    with span(rid, "browser"):
+                        await perform(jobs, job, instance, meter)
+                return
+            except (Stop, Error, TimeoutError) as exc:
+                code = (
+                    str(exc)
+                    if isinstance(exc, Stop)
+                    else "TIMEOUT"
+                    if isinstance(exc, TimeoutError)
+                    else "BROWSER_ERROR"
+                )
+            except Exception as exc:  # noqa: BLE001 - isolate unexpected errors at the worker boundary
+                logger.error("trace=%s error=%s", rid, type(exc).__name__)
+                code = "WORKER_ERROR"
+            if code == "STALE_LEASE":
+                return
+            state = "failed"
+            if code in RETRY and job["attempt"] < MAX_ATTEMPTS:
+                state = "queued"
+            elif job["approved"]:
+                state = "needs_review"
+            await jobs.finish(job, state, meter, error=code)
+    finally:
+        usage.reset(token)
+        beat.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Stop):
+            await beat
+
+
+def redis_client():
+    return Redis.from_url(
+        os.getenv("DOMPROOF_REDIS", "redis://127.0.0.1:55439"),
+        decode_responses=True,
+        socket_timeout=4,
+    )
+
+
+async def ensure_group(redis):
+    try:
+        await redis.xgroup_create(STREAM, GROUP, "0", mkstream=True)
+    except ResponseError as exc:
+        if "BUSYGROUP" not in str(exc):
+            raise
+
+
+async def publish_loop(jobs, redis):
+
+    async def publish(rid):
+        with span(rid, "enqueue"):
+            await redis.xadd(STREAM, {"id": rid})
+
+    while True:
+        await jobs.dispatch(publish)
+        await asyncio.sleep(0.35)
+
+
+async def listen(jobs, redis):
+    consumer = uuid.uuid4().hex
+    await ensure_group(redis)
+    while True:
+        pending = await redis.xautoclaim(STREAM, GROUP, consumer, LEASE * 1000, "0-0", count=1)
+        messages = pending[1]
+        if not messages:
+            groups = await redis.xreadgroup(GROUP, consumer, {STREAM: ">"}, count=1, block=500)
+            if not groups:
+                continue
+            messages = groups[0][1]
+        for message, body in messages:
+            rid = body["id"]
+            with span(rid, "delivery"):
+                await handle(jobs, rid)
+            async with redis.pipeline() as pipe:
+                await pipe.xack(STREAM, GROUP, message).xdel(STREAM, message).execute()
+
+
+async def main():
+    jobs = Jobs()
+    await jobs.init()
+    async with redis_client() as redis:
+        while True:
+            try:
+                async with asyncio.TaskGroup() as tasks:
+                    tasks.create_task(publish_loop(jobs, redis))
+                    tasks.create_task(listen(jobs, redis))
+            except* (RedisError, Stop) as exc:
+                logger.warning("Worker reconnect: %s", type(exc).__name__)
+                await asyncio.sleep(1)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
