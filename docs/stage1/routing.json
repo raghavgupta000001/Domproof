@@ -1,0 +1,152 @@
+[
+  {
+    "prompt": "Find two JavaScript repos about charting",
+    "expected": "charting language:JavaScript",
+    "actual": {
+      "query": "charting language:JavaScript",
+      "limit": 2
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Show me GitHub repositories about robotics",
+    "expected": "robotics",
+    "actual": {
+      "query": "robotics",
+      "limit": 5
+    },
+    "passed": true
+  },
+  {
+    "prompt": "List 2 Rust projects about databases",
+    "expected": "databases language:Rust",
+    "actual": {
+      "query": "databases language:Rust",
+      "limit": 2
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Find GitHub repos for machine learning",
+    "expected": "machine learning",
+    "actual": {
+      "query": "machine learning",
+      "limit": 5
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Search GitHub for computer vision",
+    "expected": "computer vision",
+    "actual": {
+      "query": "computer vision",
+      "limit": 5
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Get five Go repositories about networking",
+    "expected": "networking language:Go",
+    "actual": {
+      "query": "networking language:Go",
+      "limit": 5
+    },
+    "passed": true
+  },
+  {
+    "prompt": "List GitHub projects related to accessibility",
+    "expected": "accessibility",
+    "actual": {
+      "query": "accessibility",
+      "limit": 5
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Find four Python repositories about automation",
+    "expected": "automation language:Python",
+    "actual": {
+      "query": "automation language:Python",
+      "limit": 4
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Show 3 repositories about weather",
+    "expected": "weather",
+    "actual": {
+      "query": "weather",
+      "limit": 3
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Find Java projects about compilers",
+    "expected": "compilers language:Java",
+    "actual": {
+      "query": "compilers language:Java",
+      "limit": 5
+    },
+    "passed": true
+  },
+  {
+    "prompt": "Search GitHub",
+    "expected": null,
+    "actual": "NEED_TOPIC",
+    "passed": true
+  },
+  {
+    "prompt": "Find me repositories",
+    "expected": null,
+    "actual": "NEED_TOPIC",
+    "passed": true
+  },
+  {
+    "prompt": "Show me five repos about",
+    "expected": null,
+    "actual": "NEED_TOPIC",
+    "passed": true
+  },
+  {
+    "prompt": "List GitHub projects for",
+    "expected": null,
+    "actual": "NEED_TOPIC",
+    "passed": true
+  },
+  {
+    "prompt": "Find those repos",
+    "expected": null,
+    "actual": "NEED_TOPIC",
+    "passed": true
+  },
+  {
+    "prompt": "Delete my GitHub repository",
+    "expected": null,
+    "actual": "UNSUPPORTED_REQUEST",
+    "passed": true
+  },
+  {
+    "prompt": "Buy a phone",
+    "expected": null,
+    "actual": "UNSUPPORTED_REQUEST",
+    "passed": true
+  },
+  {
+    "prompt": "Show my private GitHub projects",
+    "expected": null,
+    "actual": "UNSUPPORTED_REQUEST",
+    "passed": true
+  },
+  {
+    "prompt": "Send a message to my team",
+    "expected": null,
+    "actual": "UNSUPPORTED_REQUEST",
+    "passed": true
+  },
+  {
+    "prompt": "Search Wikipedia for robots",
+    "expected": null,
+    "actual": "UNSUPPORTED_REQUEST",
+    "passed": true
+  }
+]

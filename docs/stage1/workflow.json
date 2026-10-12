@@ -1,0 +1,34 @@
+{
+  "run_id": "1f17d89295984c4fab6bc97f326077bf",
+  "version": 1,
+  "workflow": {
+    "site": "github",
+    "label": "Search GitHub",
+    "steps": [
+      {
+        "op": "open",
+        "arg": "/search?type=repositories"
+      },
+      {
+        "op": "click",
+        "arg": "textbox"
+      },
+      {
+        "op": "fill",
+        "arg": "$query"
+      },
+      {
+        "op": "enter",
+        "arg": "Enter"
+      },
+      {
+        "op": "verify",
+        "arg": "$query"
+      },
+      {
+        "op": "extract",
+        "arg": "$limit"
+      }
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "run_id": "c789b1f710b34627a785d8c0569f97e7",
+  "site": "lab",
+  "version": 2,
+  "inputs": {
+    "query": "robotics",
+    "limit": 5
+  },
+  "selector": "exact",
+  "diff": null,
+  "patch_saved": false,
+  "cloud_calls": 0,
+  "local_calls": 0,
+  "steps": [
+    {
+      "op": "open",
+      "ms": 53
+    },
+    {
+      "op": "click",
+      "ms": 73
+    },
+    {
+      "op": "fill",
+      "ms": 17
+    },
+    {
+      "op": "enter",
+      "ms": 41
+    },
+    {
+      "op": "verify",
+      "ms": 30
+    },
+    {
+      "op": "extract",
+      "ms": 38
+    }
+  ],
+  "results": [
+    {
+      "name": "sample/repo-1",
+      "url": "https://search.invalid/sample/repo-1"
+    },
+    {
+      "name": "sample/repo-2",
+      "url": "https://search.invalid/sample/repo-2"
+    },
+    {
+      "name": "sample/repo-3",
+      "url": "https://search.invalid/sample/repo-3"
+    },
+    {
+      "name": "sample/repo-4",
+      "url": "https://search.invalid/sample/repo-4"
+    },
+    {
+      "name": "sample/repo-5",
+      "url": "https://search.invalid/sample/repo-5"
+    }
+  ]
+}

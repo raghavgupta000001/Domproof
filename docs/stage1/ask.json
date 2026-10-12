@@ -1,0 +1,62 @@
+{
+  "run_id": "6314eddeea234e23ac10dade4e08627c",
+  "site": "github",
+  "version": 1,
+  "inputs": {
+    "query": "artificial intelligence language:Python",
+    "limit": 5
+  },
+  "selector": "exact",
+  "diff": null,
+  "patch_saved": false,
+  "cloud_calls": 0,
+  "local_calls": 1,
+  "steps": [
+    {
+      "op": "open",
+      "ms": 3509
+    },
+    {
+      "op": "click",
+      "ms": 64
+    },
+    {
+      "op": "fill",
+      "ms": 12
+    },
+    {
+      "op": "enter",
+      "ms": 191
+    },
+    {
+      "op": "verify",
+      "ms": 29
+    },
+    {
+      "op": "extract",
+      "ms": 176
+    }
+  ],
+  "results": [
+    {
+      "name": "owainlewis/awesome-artificial-intelligence",
+      "url": "https://github.com/owainlewis/awesome-artificial-intelligence"
+    },
+    {
+      "name": "TarrySingh/Artificial-Intelligence-Deep-Learning-Machine-Learning-Tutorials",
+      "url": "https://github.com/TarrySingh/Artificial-Intelligence-Deep-Learning-Machine-Learning-Tutorials"
+    },
+    {
+      "name": "udacity/artificial-intelligence",
+      "url": "https://github.com/udacity/artificial-intelligence"
+    },
+    {
+      "name": "MycroftAI/mycroft-core",
+      "url": "https://github.com/MycroftAI/mycroft-core"
+    },
+    {
+      "name": "PacktPublishing/Artificial-Intelligence-with-Python",
+      "url": "https://github.com/PacktPublishing/Artificial-Intelligence-with-Python"
+    }
+  ]
+}

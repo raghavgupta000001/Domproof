@@ -1,0 +1,66 @@
+{
+  "run_id": "668a9b733b454adb8ad810d56d24707e",
+  "site": "lab",
+  "version": 2,
+  "inputs": {
+    "query": "automation",
+    "limit": 5
+  },
+  "selector": "local",
+  "diff": {
+    "from": "Search GitHub",
+    "to": "Search repositories",
+    "parent": 1
+  },
+  "patch_saved": true,
+  "cloud_calls": 0,
+  "local_calls": 1,
+  "steps": [
+    {
+      "op": "open",
+      "ms": 70
+    },
+    {
+      "op": "click",
+      "ms": 734
+    },
+    {
+      "op": "fill",
+      "ms": 6
+    },
+    {
+      "op": "enter",
+      "ms": 40
+    },
+    {
+      "op": "verify",
+      "ms": 27
+    },
+    {
+      "op": "extract",
+      "ms": 31
+    }
+  ],
+  "results": [
+    {
+      "name": "sample/repo-1",
+      "url": "https://search.invalid/sample/repo-1"
+    },
+    {
+      "name": "sample/repo-2",
+      "url": "https://search.invalid/sample/repo-2"
+    },
+    {
+      "name": "sample/repo-3",
+      "url": "https://search.invalid/sample/repo-3"
+    },
+    {
+      "name": "sample/repo-4",
+      "url": "https://search.invalid/sample/repo-4"
+    },
+    {
+      "name": "sample/repo-5",
+      "url": "https://search.invalid/sample/repo-5"
+    }
+  ]
+}

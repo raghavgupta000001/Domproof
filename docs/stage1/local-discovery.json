@@ -1,0 +1,50 @@
+{
+  "run_id": "be42dadea2fe4d1ca1e35279710bd6cc",
+  "site": "lab",
+  "version": 7,
+  "inputs": {
+    "query": "demo",
+    "limit": 2
+  },
+  "selector": "local",
+  "diff": null,
+  "patch_saved": false,
+  "cloud_calls": 0,
+  "local_calls": 1,
+  "steps": [
+    {
+      "op": "open",
+      "ms": 62
+    },
+    {
+      "op": "click",
+      "ms": 40
+    },
+    {
+      "op": "fill",
+      "ms": 10
+    },
+    {
+      "op": "enter",
+      "ms": 38
+    },
+    {
+      "op": "verify",
+      "ms": 41
+    },
+    {
+      "op": "extract",
+      "ms": 26
+    }
+  ],
+  "results": [
+    {
+      "name": "sample/repo-1",
+      "url": "https://search.invalid/sample/repo-1"
+    },
+    {
+      "name": "sample/repo-2",
+      "url": "https://search.invalid/sample/repo-2"
+    }
+  ]
+}

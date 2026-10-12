@@ -1,0 +1,109 @@
+[
+  {
+    "query": "task queues language:Python",
+    "version": 1,
+    "limit": 1,
+    "results": [
+      {
+        "name": "celery/celery",
+        "url": "https://github.com/celery/celery"
+      }
+    ],
+    "method": "exact"
+  },
+  {
+    "query": "databases language:Rust",
+    "version": 1,
+    "limit": 2,
+    "results": [
+      {
+        "name": "tursodatabase/turso",
+        "url": "https://github.com/tursodatabase/turso"
+      },
+      {
+        "name": "spacejam/sled",
+        "url": "https://github.com/spacejam/sled"
+      }
+    ],
+    "method": "exact"
+  },
+  {
+    "query": "computer vision",
+    "version": 1,
+    "limit": 3,
+    "results": [
+      {
+        "name": "pytorch/vision",
+        "url": "https://github.com/pytorch/vision"
+      },
+      {
+        "name": "opencv/opencv",
+        "url": "https://github.com/opencv/opencv"
+      },
+      {
+        "name": "jbhuang0604/awesome-computer-vision",
+        "url": "https://github.com/jbhuang0604/awesome-computer-vision"
+      }
+    ],
+    "method": "exact"
+  },
+  {
+    "query": "networking language:Go",
+    "version": 1,
+    "limit": 4,
+    "results": [
+      {
+        "name": "cilium/cilium",
+        "url": "https://github.com/cilium/cilium"
+      },
+      {
+        "name": "tidwall/evio",
+        "url": "https://github.com/tidwall/evio"
+      },
+      {
+        "name": "projectcalico/calico",
+        "url": "https://github.com/projectcalico/calico"
+      },
+      {
+        "name": "containernetworking/cni",
+        "url": "https://github.com/containernetworking/cni"
+      }
+    ],
+    "method": "exact"
+  },
+  {
+    "query": "compilers language:Java",
+    "version": 1,
+    "limit": 5,
+    "results": [
+      {
+        "name": "RichardGong/CompilersInPractice",
+        "url": "https://github.com/RichardGong/CompilersInPractice"
+      },
+      {
+        "name": "google/error-prone",
+        "url": "https://github.com/google/error-prone"
+      },
+      {
+        "name": "OpenHFT/Java-Runtime-Compiler",
+        "url": "https://github.com/OpenHFT/Java-Runtime-Compiler"
+      },
+      {
+        "name": "michaelliao/compiler",
+        "url": "https://github.com/michaelliao/compiler"
+      },
+      {
+        "name": "GunterMueller/Mak_Writing_Compilers_and_Interpreters",
+        "url": "https://github.com/GunterMueller/Mak_Writing_Compilers_and_Interpreters"
+      }
+    ],
+    "method": "exact"
+  },
+  {
+    "query": "zzdomproofempty123456unique99",
+    "version": 1,
+    "limit": 1,
+    "results": [],
+    "method": "exact"
+  }
+]
