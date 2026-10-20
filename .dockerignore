@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!domproof/
+!domproof/*.py
+!frontend/
+!frontend/*.json
+!frontend/index.html
+!frontend/src/
+!frontend/src/*

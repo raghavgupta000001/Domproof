@@ -1,0 +1,8 @@
+# Allow the worker to reach a loopback-only Ollama on a Linux workstation.
+services:
+  worker:
+    network_mode: host
+    environment:
+      DOMPROOF_DATABASE_URL: postgresql://domproof:${DOMPROOF_DB_PASSWORD:-local-domproof}@127.0.0.1:${DOMPROOF_DB_PORT:-55438}/domproof
+      DOMPROOF_REDIS: redis://127.0.0.1:${DOMPROOF_REDIS_PORT:-55439}/0
+      DOMPROOF_OLLAMA_HOST: 127.0.0.1

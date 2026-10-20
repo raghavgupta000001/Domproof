@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: domproof
+      POSTGRES_USER: domproof
+      POSTGRES_PASSWORD: ${DOMPROOF_DB_PASSWORD:-local-domproof}
+    ports:
+      - "127.0.0.1:${DOMPROOF_DB_PORT:-55438}:5432"
+    volumes:
+      - workflows:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U domproof"]
+      interval: 2s
+      timeout: 3s
+      retries: 12
+  queue:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:${DOMPROOF_REDIS_PORT:-55439}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 12
+  api:
+    build:
+      context: .
+      target: api
+    environment: &app_env
+      DOMPROOF_DATABASE_URL: postgresql://domproof:${DOMPROOF_DB_PASSWORD:-local-domproof}@db:5432/domproof
+      DOMPROOF_REDIS: redis://queue:6379/0
+    ports:
+      - "127.0.0.1:${DOMPROOF_PORT:-8097}:8000"
+    depends_on: &deps
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      <<: *app_env
+      DOMPROOF_OLLAMA_HOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    shm_size: 512mb
+    restart: unless-stopped
+    depends_on: *deps
+volumes:
+  workflows:
