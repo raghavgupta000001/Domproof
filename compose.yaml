@@ -32,6 +32,12 @@ services:
       DOMPROOF_REDIS: redis://queue:6379/0
     ports:
       - "127.0.0.1:${DOMPROOF_PORT:-8097}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     depends_on: &deps
       db:
         condition: service_healthy
@@ -44,6 +50,8 @@ services:
     environment:
       <<: *app_env
       DOMPROOF_OLLAMA_HOST: host.docker.internal
+      DOMPROOF_MODEL: ${DOMPROOF_MODEL:-qwen2.5:3b}
+      DOMPROOF_RECYCLE_AFTER: ${DOMPROOF_RECYCLE_AFTER:-0}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     shm_size: 512mb
