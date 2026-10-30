@@ -1,0 +1,121 @@
+{
+  "id": "f4da36d8881c447d889d03fb1ecbf7a2",
+  "site": "lab",
+  "version": 1,
+  "request": {
+    "case": "rename",
+    "site": "lab",
+    "limit": 5,
+    "query": "crash check",
+    "repair": true,
+    "booking": null
+  },
+  "state": "completed",
+  "created": "2026-12-28T14:44:00.070431+00:00",
+  "started": "2026-12-28T14:44:00.097929+00:00",
+  "finished": "2026-12-28T14:44:22.092181+00:00",
+  "attempt": 2,
+  "result": [
+    {
+      "url": "https://search.invalid/sample/repo-1",
+      "name": "sample/repo-1"
+    },
+    {
+      "url": "https://search.invalid/sample/repo-2",
+      "name": "sample/repo-2"
+    },
+    {
+      "url": "https://search.invalid/sample/repo-3",
+      "name": "sample/repo-3"
+    },
+    {
+      "url": "https://search.invalid/sample/repo-4",
+      "name": "sample/repo-4"
+    },
+    {
+      "url": "https://search.invalid/sample/repo-5",
+      "name": "sample/repo-5"
+    }
+  ],
+  "error": null,
+  "patch": {
+    "to": "Search repositories",
+    "from": "Search GitHub",
+    "method": "local"
+  },
+  "calls": 1,
+  "tokens": 63,
+  "expires": null,
+  "token": null,
+  "trace_id": "f4da36d8881c447d889d03fb1ecbf7a2",
+  "cloud_calls": 0,
+  "cloud_cost_usd": 0,
+  "events": [
+    {
+      "seq": 123,
+      "name": "queued",
+      "ms": null,
+      "created": "2026-12-28T14:44:00.070431+00:00"
+    },
+    {
+      "seq": 124,
+      "name": "started",
+      "ms": null,
+      "created": "2026-12-28T14:44:00.097929+00:00"
+    },
+    {
+      "seq": 125,
+      "name": "recovered",
+      "ms": null,
+      "created": "2026-12-28T14:44:20.116676+00:00"
+    },
+    {
+      "seq": 126,
+      "name": "open",
+      "ms": 59,
+      "created": "2026-12-28T14:44:20.694325+00:00"
+    },
+    {
+      "seq": 127,
+      "name": "click",
+      "ms": 897,
+      "created": "2026-12-28T14:44:21.603384+00:00"
+    },
+    {
+      "seq": 128,
+      "name": "fill",
+      "ms": 10,
+      "created": "2026-12-28T14:44:21.625724+00:00"
+    },
+    {
+      "seq": 129,
+      "name": "enter",
+      "ms": 24,
+      "created": "2026-12-28T14:44:21.660671+00:00"
+    },
+    {
+      "seq": 130,
+      "name": "verify",
+      "ms": 24,
+      "created": "2026-12-28T14:44:21.695505+00:00"
+    },
+    {
+      "seq": 131,
+      "name": "extract",
+      "ms": 46,
+      "created": "2026-12-28T14:44:21.752511+00:00"
+    },
+    {
+      "seq": 132,
+      "name": "repair_verified",
+      "ms": 0,
+      "created": "2026-12-28T14:44:22.077731+00:00"
+    },
+    {
+      "seq": 133,
+      "name": "completed",
+      "ms": null,
+      "created": "2026-12-28T14:44:22.092181+00:00"
+    }
+  ]
+}

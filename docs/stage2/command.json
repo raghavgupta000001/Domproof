@@ -1,0 +1,104 @@
+{
+  "id": "aee157c8805a4cffada7d7569c3c7151",
+  "site": "github",
+  "version": 1,
+  "request": {
+    "case": "clean",
+    "site": "github",
+    "limit": 5,
+    "query": "Find three Python repos about task queues",
+    "repair": false,
+    "booking": null,
+    "natural": true
+  },
+  "state": "completed",
+  "created": "2026-12-28T14:47:48.994165+00:00",
+  "started": "2026-12-28T14:47:49.387923+00:00",
+  "finished": "2026-12-28T14:48:06.243045+00:00",
+  "attempt": 1,
+  "result": [
+    {
+      "url": "https://github.com/celery/celery",
+      "name": "celery/celery"
+    },
+    {
+      "url": "https://github.com/rq/rq",
+      "name": "rq/rq"
+    },
+    {
+      "url": "https://github.com/coleifer/huey",
+      "name": "coleifer/huey"
+    }
+  ],
+  "error": null,
+  "patch": null,
+  "calls": 1,
+  "tokens": 159,
+  "expires": null,
+  "token": null,
+  "trace_id": "aee157c8805a4cffada7d7569c3c7151",
+  "cloud_calls": 0,
+  "cloud_cost_usd": 0,
+  "events": [
+    {
+      "seq": 198,
+      "name": "queued",
+      "ms": null,
+      "created": "2026-12-28T14:47:48.994165+00:00"
+    },
+    {
+      "seq": 199,
+      "name": "started",
+      "ms": null,
+      "created": "2026-12-28T14:47:49.387923+00:00"
+    },
+    {
+      "seq": 201,
+      "name": "intent_verified",
+      "ms": 0,
+      "created": "2026-12-28T14:48:02.395120+00:00"
+    },
+    {
+      "seq": 202,
+      "name": "open",
+      "ms": 2667,
+      "created": "2026-12-28T14:48:05.197010+00:00"
+    },
+    {
+      "seq": 203,
+      "name": "click",
+      "ms": 56,
+      "created": "2026-12-28T14:48:05.270211+00:00"
+    },
+    {
+      "seq": 204,
+      "name": "fill",
+      "ms": 23,
+      "created": "2026-12-28T14:48:05.309845+00:00"
+    },
+    {
+      "seq": 205,
+      "name": "enter",
+      "ms": 705,
+      "created": "2026-12-28T14:48:06.046453+00:00"
+    },
+    {
+      "seq": 206,
+      "name": "verify",
+      "ms": 82,
+      "created": "2026-12-28T14:48:06.146682+00:00"
+    },
+    {
+      "seq": 207,
+      "name": "extract",
+      "ms": 49,
+      "created": "2026-12-28T14:48:06.206261+00:00"
+    },
+    {
+      "seq": 208,
+      "name": "completed",
+      "ms": null,
+      "created": "2026-12-28T14:48:06.243045+00:00"
+    }
+  ]
+}
