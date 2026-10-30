@@ -4,7 +4,7 @@
 
 Start with a task you can use on an everyday website. Teach it once, change the inputs and verify that replay returns fresh results. Add a small test page only when you need to reproduce a failure safely.
 
-> **Stage 1 implemented · Phases 01–04.** See [setup, commands and results](README.md). GitHub search, PostgreSQL replay, local routing, synthetic discovery and verified repair were exercised. The Gemini adapter passed simulated tests only. Live cloud validation remains open. Stage 2 has not started.
+> **Stage 2 implemented · Phases 01–08.** [Launch the console](README.md) or review the [pilot guide](docs/stage2/PILOT.md). GitHub and PyPI were verified live. Wikipedia returned a rate limit. The timetable and booking workflows use synthetic data. Live Gemini validation and the external pilot remain open.
 
 ## Release milestones
 
@@ -76,8 +76,8 @@ Start with a task you can use on an everyday website. Teach it once, change the 
 
 **Week 5 · 20 hours** — Make the system usable without editing Python.
 
-- [ ] Add FastAPI endpoints for workflows, runs and results. Provide a small form, step timeline and a visible count of model calls. Package the API, browser and database with Docker Compose.
-- [ ] Teach a second read-only task, such as a Wikipedia lookup. Reuse the same interpreter. Test routing between the two tasks and handle unknown requests.
+- [x] Add FastAPI endpoints for workflows, runs and results. Provide a small form, step timeline and a visible count of model calls. Package the API, browser and database with Docker Compose.
+- [x] Teach a second read-only task, using PyPI package versions. Reuse the same interpreter. Test routing between the two tasks and handle unknown requests.
 
 **Pass when** a fresh checkout runs a real query, replays with different inputs and demonstrates a local repair. Document any second-site limitation. Tag the verified scope as v0.1.
 
@@ -85,8 +85,8 @@ Start with a task you can use on an everyday website. Teach it once, change the 
 
 **Week 6 · 20 hours** — Disconnecting the dashboard should leave a durable run record.
 
-- [ ] Add Redis Streams and a worker. Store the pinned workflow version, run state and checkpoints in PostgreSQL. Publish work from a transactional outbox.
-- [ ] Implement idempotency keys, expiring worker leases, stale-job recovery, bounded read retries and a terminal failure state. Acknowledge only after persisting progress.
+- [x] Add Redis Streams and a worker. Store the pinned workflow version, run state and checkpoints in PostgreSQL. Publish work from a transactional outbox.
+- [x] Implement idempotency keys, expiring worker leases, stale-job recovery, bounded read retries and a terminal failure state. Acknowledge only after persisting progress.
 
 **Pass when** a worker killed during a read resumes safely, a duplicate request returns the original run and a stale worker cannot overwrite the new result.
 
@@ -94,8 +94,8 @@ Start with a task you can use on an everyday website. Teach it once, change the 
 
 **Week 7 · 20 hours** — Add an authorized private read or a synthetic equivalent.
 
-- [ ] Trial a personal timetable or attendance summary if authorized. Keep login and MFA manual. Separate sessions by owner and exclude secrets, private pages and screenshots from model calls and logs.
-- [ ] Build a local booking form, receipt ledger and fault tests. Bind approval to the user, exact request, version and expiry. If the outcome of a write is unknown, reconcile or stop.
+- [x] Trial a personal timetable or attendance summary if authorized. Keep login and MFA manual. Separate sessions by owner and exclude secrets, private pages and screenshots from model calls and logs.
+- [x] Build a local booking form, receipt ledger and fault tests. Bind approval to the user, exact request, version and expiry. If the outcome of a write is unknown, reconcile or stop.
 
 **Pass when** two test accounts stay isolated, denied or changed requests never submit and a crash after a mock submission leaves exactly one receipt. Keep external workflows read-only.
 
@@ -103,8 +103,8 @@ Start with a task you can use on an everyday website. Teach it once, change the 
 
 **Week 8 · 20 hours** — Give an operator enough information to explain a failure.
 
-- [ ] Build a React and TypeScript run view with live events, approvals, selector changes and rollback. Reconnect using persisted events after a dropped WebSocket.
-- [ ] Correlate API, queue and browser events with one trace ID. Capture latency, tokens, estimated cost, retries and repair outcomes. Automate the benchmark runs and prepare the pilot.
+- [x] Build a React and TypeScript run view with live events, approvals, selector changes and rollback. Reconnect using persisted events after a dropped WebSocket.
+- [x] Correlate API, queue and browser events with one trace ID. Capture latency, tokens, estimated cost, retries and repair outcomes. Automate the benchmark runs and prepare the pilot.
 
 **Pass when** another person can follow a failed run, identify the cause and inspect the change without reading worker logs. Tag the pilot build as v0.5.
 
