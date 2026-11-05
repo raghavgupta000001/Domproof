@@ -15,8 +15,10 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
+from redis.exceptions import RedisError
 
-from .jobs import NAMES, TERMINAL, Change, Decision, Jobs, Request
+from . import scheduling
+from .jobs import NAMES, TERMINAL, Change, Decision, Jobs, Request, one
 from .models import intent_site
 from .telemetry import span
 from .workflow import Stop, Strict
@@ -28,10 +30,11 @@ jobs = Jobs()
 @asynccontextmanager
 async def startup(app):
     await jobs.init()
-    yield
+    async with scheduling.redis_client() as redis:
+        yield {"redis": redis}
 
 
-app = FastAPI(title="Domproof", version="0.5.0", lifespan=startup)
+app = FastAPI(title="Domproof", version="1.0.0", lifespan=startup)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]
 )
@@ -69,7 +72,13 @@ async def restrict(req: HTTPRequest, call_next):
 @app.exception_handler(Stop)
 async def error(req, exc):
     return JSONResponse(
-        {"error": str(exc)}, {"SESSION_REQUIRED": 401, "NOT_FOUND": 404}.get(str(exc), 409)
+        {"error": str(exc)},
+        {
+            "SESSION_REQUIRED": 401,
+            "NOT_FOUND": 404,
+            "RATE_LIMITED": 429,
+            "QUEUE_UNAVAILABLE": 503,
+        }.get(str(exc), 409),
     )
 
 
@@ -112,7 +121,11 @@ async def start(
             data = Request(site=intent_site(data.prompt), query=data.prompt, natural=True)
         except ValidationError as exc:
             raise Stop("PUBLIC_QUERY_REQUIRED") from exc
-    rid = await jobs.enqueue(owner(req), idempotency_key, data)
+    who = owner(req)
+    await throttle(req, who)
+    if idempotency_key.startswith(("mcp:", "schedule:")):
+        raise Stop("RESERVED_KEY")
+    rid = await jobs.enqueue(who, idempotency_key, data)
     with span(rid, "api.accept"):
         return {"id": rid, "trace_id": rid}
 
@@ -134,6 +147,111 @@ async def detail(rid: str, req: HTTPRequest):
 async def decide(rid: str, data: Decision, req: HTTPRequest):
     await jobs.decide(owner(req), rid, data)
     return {"id": rid}
+
+
+async def throttle(req, who):
+    try:
+        if not await scheduling.admit(req.state.redis, who):
+            raise Stop("RATE_LIMITED")
+    except RedisError as exc:
+        raise Stop("QUEUE_UNAVAILABLE") from exc
+
+
+@app.post("/api/runs/{rid}/cancel")
+async def cancel(rid: str, req: HTTPRequest):
+    await jobs.cancel(owner(req), rid)
+    return {"id": rid}
+
+
+@app.post("/api/schedules", status_code=201)
+async def schedule(
+    spec: scheduling.Schedule,
+    req: HTTPRequest,
+    idempotency_key: str = Header(min_length=1, max_length=128),
+):
+    who = owner(req)
+    await throttle(req, who)
+    sid = await scheduling.create(jobs, who, idempotency_key, spec)
+    # The worker also reconciles due entries if this hint is lost.
+    try:
+        await req.state.redis.zadd(scheduling.DUE, {sid: spec.start.timestamp()}, nx=True)
+    except RedisError:
+        pass
+    return {"id": sid}
+
+
+@app.get("/api/schedules")
+async def schedules(req: HTTPRequest):
+    return await scheduling.upcoming(jobs, owner(req))
+
+
+@app.post("/api/schedules/{sid}/cancel")
+async def unschedule(sid: str, req: HTTPRequest):
+    await scheduling.cancel(jobs, owner(req), sid)
+    try:
+        await req.state.redis.zrem(scheduling.DUE, sid)
+    except RedisError:
+        pass  # The database cancellation still fences any stale entry.
+    return {"id": sid}
+
+
+@app.post("/api/client/{action}")
+async def client(action: str, req: HTTPRequest):
+    who = owner(req)
+    async with jobs.db() as db:
+        if action == "revoke":
+            await db.execute("DELETE FROM dp_clients WHERE owner=%s", (who,))
+            return {"revoked": True}
+        if action != "issue":
+            raise Stop("NOT_FOUND")
+        token = "dp_" + secrets.token_hex(32)
+        await db.execute(
+            """INSERT INTO dp_clients(owner,digest,expires) VALUES (%s,%s,now()+interval '24 hours')
+            ON CONFLICT(owner) DO UPDATE SET digest=excluded.digest,expires=excluded.expires""",
+            (who, hashlib.sha256(token.encode()).hexdigest()),
+        )
+        return {"token": token}
+
+
+async def client_owner(req):
+    auth = req.headers.get("authorization", "")
+    if not re.fullmatch("Bearer dp_[a-f0-9]{64}", auth):
+        raise Stop("SESSION_REQUIRED")
+    async with jobs.db() as db:
+        row = await one(
+            db,
+            "SELECT owner FROM dp_clients WHERE digest=%s AND expires>now()",
+            (hashlib.sha256(auth[7:].encode()).hexdigest(),),
+        )
+    if not row:
+        raise Stop("SESSION_REQUIRED")
+    return row["owner"]
+
+
+@app.post("/api/mcp/runs", status_code=202)
+async def client_start(
+    data: Request, req: HTTPRequest, idempotency_key: str = Header(min_length=1, max_length=128)
+):
+    who = await client_owner(req)
+    if data.natural or data.repair or data.case != "clean":
+        raise Stop("TYPED_ONLY")
+    await throttle(req, who)
+    return {"id": await jobs.enqueue(who, "mcp:" + idempotency_key, data)}
+
+
+@app.get("/api/mcp/runs/{rid}")
+async def client_status(rid: str, req: HTTPRequest):
+    who = await client_owner(req)
+    async with jobs.db() as db:
+        row = await one(
+            db,
+            """SELECT id,site,state,error,result,version FROM dp_runs
+            WHERE owner=%s AND id=%s AND starts_with(request_key,'mcp:')""",
+            (who, rid),
+        )
+    if not row:
+        raise Stop("NOT_FOUND")
+    return row
 
 
 @app.websocket("/api/runs/{rid}/events")
