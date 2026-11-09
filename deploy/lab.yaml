@@ -1,0 +1,21 @@
+# Disposable, isolated single-node k3s trial only. No persistent volumes.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stores
+spec:
+  hostNetwork: true
+  automountServiceAccountToken: false
+  containers:
+    - name: db
+      image: postgres:17-bookworm
+      args: ["-c", "listen_addresses=127.0.0.1"]
+      env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: domproof-connections
+              key: POSTGRES_PASSWORD
+    - name: queue
+      image: redis:7.4-alpine
+      args: ["redis-server", "--bind", "127.0.0.1"]

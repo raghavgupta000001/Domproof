@@ -1,0 +1,94 @@
+{{- if or (lt (int .Values.maxWorkers) 1) (lt (int .Values.jobsPerWorker) 1) }}
+{{- fail "maxWorkers and jobsPerWorker must be positive" }}
+{{- end }}
+{{- $name := printf "%s-worker" .Release.Name }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}-scaler
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-scaler
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: [{{ $name }}]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-scaler
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}-scaler
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}-scaler
+{{ range $role := list "worker" "scaler" }}
+{{- $id := printf "%s-%s" $.Release.Name $role }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $id }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $id }}
+  template:
+    metadata:
+      labels:
+        app: {{ $id }}
+    spec:
+      hostNetwork: {{ $.Values.hostNetwork }}
+      {{- if eq $role "scaler" }}
+      serviceAccountName: {{ $name }}-scaler
+      {{- else }}
+      automountServiceAccountToken: false
+      {{- end }}
+      containers:
+        - name: {{ $role }}
+          image: {{ $.Values.image | quote }}
+          imagePullPolicy: {{ $.Values.pullPolicy }}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: DOMPROOF_REDIS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secret }}
+                  key: DOMPROOF_REDIS
+          {{- if eq $role "scaler" }}
+            - name: DEPLOYMENT
+              value: {{ $name }}
+            - name: MAX_WORKERS
+              value: {{ $.Values.maxWorkers | quote }}
+            - name: PER_WORKER
+              value: {{ $.Values.jobsPerWorker | quote }}
+          command: ["python","-m","domproof.scaler"]
+          {{- else }}
+            - name: DOMPROOF_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secret }}
+                  key: DOMPROOF_DATABASE_URL
+            - name: DOMPROOF_RECYCLE_AFTER
+              value: {{ $.Values.recycleAfter | quote }}
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+          {{- end }}
+{{ end }}

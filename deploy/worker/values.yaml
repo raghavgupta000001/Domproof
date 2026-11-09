@@ -1,0 +1,8 @@
+image: domproof-worker:latest
+pullPolicy: IfNotPresent
+secret: domproof-connections
+maxWorkers: 2
+jobsPerWorker: 3
+recycleAfter: 40
+# Only for a disposable single-node cluster with node-local DB and Redis
+hostNetwork: false
