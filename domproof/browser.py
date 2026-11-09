@@ -89,6 +89,10 @@ async def choose(page, expected, mode):
             labels.append(label)
     if not labels or len(set(labels)) != len(labels):
         raise Stop("NO_UNIQUE_CANDIDATE")
+    if mode != "local":
+        if urlsplit(page.url).netloc != "search.invalid":
+            raise Stop("SYNTHETIC_ONLY")
+        return await mode.select(page, labels)
     index = await models.suggest(labels)
     return labels[index], mode
 

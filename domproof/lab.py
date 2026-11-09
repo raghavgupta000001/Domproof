@@ -4,7 +4,9 @@ import html
 from urllib.parse import parse_qs, urlsplit
 
 DISCOVERY = ("Find a user", "Search repositories")
+TRIALS = {"dom_a": 0, "dom_b": 1, "visual_a": 1, "visual_b": 0}
 SCENARIOS = {
+    **{case: ("Field Alpha", "Field Beta") for case in TRIALS},
     "clean": ("Search GitHub",),
     "alias": ("Search GitHub repositories",),
     "rename": DISCOVERY,
@@ -24,6 +26,20 @@ def response(url, case):
     query = parse_qs(urlsplit(url).query).get("q", [""])[0]
     if not query:
         controls = ""
+        if case in TRIALS:
+            for i, label in enumerate(SCENARIOS[case]):
+                repo = i == TRIALS[case]
+                kind = "repositories" if repo else "users"
+                caption = "Search software repositories" if repo else "Find people"
+                title = f"<span>{caption}</span>"
+                if case.startswith("visual"):
+                    title = f"""<span></span><canvas width="310" height="42"></canvas>
+                    <script>var c=document.currentScript.previousElementSibling.getContext('2d');
+                    c.font='20px Arial';c.fillText('{caption}',8,30);</script>"""
+                controls += f"""<form action="/search" method="get" style="display:flex;align-items:center;gap:12px;padding:16px">
+                {title}<input type="hidden" name="type" value="{kind}">
+                <input name="q" aria-label="{label}"></form>"""
+            return 200, f'<main style="width:610px;font:18px Arial">{controls}</main>'
         for label in SCENARIOS[case]:
             kind = "users" if case == "wrong" or label == "Find a user" else "repositories"
             controls += f"""<form action="/search" method="get"><input type="hidden" name="type" value="{kind}">

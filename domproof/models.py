@@ -1,4 +1,4 @@
-"""Inference is optional. Neither endpoint receives a page, session or trace."""
+"""Inference is optional. Gemini input is limited to synthetic fixtures."""
 
 import json
 import os
@@ -20,9 +20,9 @@ class Intent(Strict):
     limit: int
 
 
-async def local(instruction, data, schema):
+async def local(instruction, data, schema, *, vision=None, image=None):
     payload = {
-        "model": os.getenv("DOMPROOF_MODEL", "qwen2.5:3b"),
+        "model": vision or os.getenv("DOMPROOF_MODEL", "qwen2.5:3b"),
         "stream": False,
         "format": schema,
         "keep_alive": "60s",
@@ -32,6 +32,13 @@ async def local(instruction, data, schema):
             {"role": "user", "content": json.dumps(data)},
         ],
     }
+    if "cloud" in payload["model"].lower():
+        raise Stop("LOCAL_MODEL_REQUIRED")
+    if image:
+        payload["messages"][1]["images"] = [image]
+        payload["options"]["num_ctx"] = 4096
+    if payload["model"].startswith("qwen3"):
+        payload["think"] = False
     meter = usage.get()
     if meter:
         meter.calls += 1
@@ -198,10 +205,20 @@ async def gemini(labels):
 
     if tuple(labels) != DISCOVERY:
         raise Stop("SYNTHETIC_ONLY")
+    return await generate(
+        [{"text": TASK + " Return JSON only. Textboxes: " + json.dumps(labels)}], prices
+    )
+
+
+def credentials():
     key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("DOMPROOF_GEMINI_MODEL", "")
     if not key or not re.fullmatch(r"gemini-[a-z0-9.-]+", model):
         raise Stop("CONFIGURE_GEMINI_KEY_AND_MODEL")
+    return key, model
+
+
+def prices():
     # Treat a missing price bound as zero authorized budget. Never retry a paid request.
     try:
         ceiling = Decimal(os.getenv("DOMPROOF_GEMINI_CALL_CEILING_USD", "0"))
@@ -210,10 +227,14 @@ async def gemini(labels):
             raise Stop("CLOUD_BUDGET_REQUIRED")
     except InvalidOperation as exc:
         raise Stop("CLOUD_BUDGET_REQUIRED") from exc
+    return ceiling, budget
+
+
+async def generate(parts, reserve):
+    key, model = credentials()
+    reserve()
     body = {
-        "contents": [
-            {"parts": [{"text": TASK + " Return JSON only. Textboxes: " + json.dumps(labels)}]}
-        ],
+        "contents": [{"parts": parts}],
         "generationConfig": {
             "maxOutputTokens": 256,
             "candidateCount": 1,
