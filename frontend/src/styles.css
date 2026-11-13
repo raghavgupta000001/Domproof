@@ -938,3 +938,25 @@ section a:hover {
     padding: 7px 10px;
   }
 }
+.scheduleRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 180px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.scheduleRow p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .scheduleRow {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .scheduleRow div:nth-child(n + 3) {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+}

@@ -126,6 +126,7 @@ const labels: Record<string, string> = {
   awaiting_approval: "Needs approval",
   expired: "Expired",
   denied: "Denied",
+  cancelled: "Cancelled",
   queued: "Queued",
   needs_review: "Needs review",
 };
@@ -151,6 +152,7 @@ const reasons: Record<string, string> = {
 const pages = {
   Overview: LayoutGrid,
   Runs: History,
+  Schedules: Clock3,
   Workflows: Workflow,
   Approvals: ClipboardCheck,
 };
@@ -246,16 +248,87 @@ function Overlay({
     </dialog>
   );
 }
+type Schedule = {
+  id: string;
+  spec: {
+    request: Run["request"] & { site: Site };
+    every_minutes: number | null;
+  };
+  next_at: string;
+  last_run: string | null;
+};
+
+function PairClient({ close }: { close: () => void }) {
+  const [token, setToken] = useState(""),
+    [status, setStatus] = useState("");
+  async function change(action: "issue" | "revoke") {
+    try {
+      const data = await api("client/" + action, {});
+      setToken(data.token || "");
+      setStatus(
+        action === "issue"
+          ? "Token created. Copy it before closing."
+          : "Access revoked.",
+      );
+    } catch (e) {
+      setStatus((e as Error).message);
+    }
+  }
+  return (
+    <Overlay close={close}>
+      <h2>Connect an MCP client</h2>
+      <p>
+        Give a trusted client 24 hours to request typed workflows and read MCP
+        run results in this workspace. Booking approvals stay here.
+      </p>
+      <div className="bookingbox">
+        <b>DOMPROOF_MCP_TOKEN</b>
+        <p>
+          Set this variable in the local client environment. Creating a new
+          token revokes the previous one.
+        </p>
+        {token && (
+          <button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(token);
+                setStatus("Copied to clipboard.");
+              } catch {
+                setStatus("Clipboard unavailable. Allow access and retry.");
+              }
+            }}
+          >
+            <Copy size={15} />
+            Copy token
+          </button>
+        )}
+      </div>
+      <p role="status">{status}</p>
+      <div className="actions">
+        <button onClick={() => change("revoke")}>Revoke access</button>
+        <button className="primary" onClick={() => change("issue")}>
+          Create token
+        </button>
+      </div>
+    </Overlay>
+  );
+}
+
 function Composer({
   initial,
   close,
   done,
+  schedule,
+  recurring,
 }: {
+  recurring: boolean;
+  schedule: () => void;
   initial: Site;
   close: () => void;
   done: (id: string) => void;
 }) {
-  const [site, set] = useState(initial),
+  const [later, setLater] = useState(recurring),
+    [site, set] = useState(initial),
     [busy, lock] = useState(false),
     [error, warn] = useState(""),
     [scenario, choose] = useState("alias");
@@ -276,6 +349,19 @@ function Composer({
         : null,
     };
     try {
+      if (later && site !== "booking") {
+        await api(
+          "schedules",
+          {
+            request: data,
+            start_at: new Date(String(f.start)).toISOString(),
+            every_minutes: Number(f.every) || null,
+          },
+          key.current,
+        );
+        schedule();
+        return;
+      }
       const r = await api("runs", data, key.current);
       done(r.id);
     } catch (e) {
@@ -417,14 +503,43 @@ function Composer({
             </>
           )}
         </div>
+        {site !== "booking" && (
+          <>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={later}
+                onChange={(e) => setLater(e.target.checked)}
+              />{" "}
+              Schedule for later
+            </label>
+            {later && (
+              <>
+                <label>
+                  First run · local time
+                  <input name="start" type="datetime-local" required />
+                </label>
+                <label>
+                  Repeat
+                  <select name="every">
+                    <option value="0">Once</option>
+                    <option value="60">Hourly</option>
+                    <option value="1440">Every 24 hours</option>
+                    <option value="10080">Every 7 days</option>
+                  </select>
+                </label>
+              </>
+            )}
+          </>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="actions">
           <button type="button" onClick={close}>
             Cancel
           </button>
           <button className="primary" disabled={busy}>
-            {busy ? <LoaderCircle className="spin" /> : <Play size={15} />}Start
-            run
+            {busy ? <LoaderCircle className="spin" /> : <Play size={15} />}
+            {later && site !== "booking" ? "Schedule run" : "Start run"}
           </button>
         </div>
       </form>
@@ -572,6 +687,24 @@ function Inspector({
           {r.site === "lab" ? " · " + r.request.case : ""}
         </p>
       )}
+      {active(r) && !waiting(r) && (
+        <button
+          disabled={busy}
+          onClick={async () => {
+            lock(true);
+            try {
+              await api("runs/" + id + "/cancel", {});
+              refresh();
+            } catch (e) {
+              warn((e as Error).message);
+            } finally {
+              lock(false);
+            }
+          }}
+        >
+          Cancel run
+        </button>
+      )}
       {r.error && (
         <div className="error">
           <AlertCircle size={16} />
@@ -698,6 +831,8 @@ function Command({ done }: { done: (id: string) => void }) {
 }
 function App() {
   const [page, nav] = useState<Page>("Overview"),
+    [schedules, setSchedules] = useState<Schedule[]>([]),
+    [pair, setPair] = useState(false),
     [runs, setRuns] = useState<Run[]>([]),
     [versions, setVersions] = useState<Version[]>([]),
     [session, setup] = useState(""),
@@ -711,7 +846,12 @@ function App() {
     [restore, confirm] = useState<number>();
   async function refresh() {
     try {
-      const [r, v] = await Promise.all([api("runs"), api("workflows")]);
+      const [r, v, s] = await Promise.all([
+        api("runs"),
+        api("workflows"),
+        api("schedules"),
+      ]);
+      setSchedules(s);
       setRuns(r);
       setVersions(v);
       warn("");
@@ -854,6 +994,8 @@ function App() {
                       "Monitor your browser automations and review recent activity.",
                     Workflows:
                       "Start a workflow or inspect its version history.",
+                    Schedules:
+                      "Manage upcoming and recurring reads. Times are shown in your local time zone.",
                     Runs: "Search the latest 100 runs and inspect their traces.",
                     Approvals:
                       "Review pending requests before they can be submitted.",
@@ -867,7 +1009,7 @@ function App() {
               disabled={!session}
             >
               <Plus size={18} />
-              New run
+              {page === "Schedules" ? "New schedule" : "New run"}
             </button>
           </div>
           {error && <p role="alert">{error}</p>}
@@ -938,7 +1080,80 @@ function App() {
               </div>
             </>
           )}
-          {page !== "Workflows" && (
+          {page === "Workflows" && (
+            <div className="actions">
+              <button onClick={() => setPair(true)}>
+                <Blocks size={16} />
+                Connect MCP client
+              </button>
+            </div>
+          )}
+          {page === "Schedules" && (
+            <div className="table">
+              <div className="tablehead">
+                <h2>Upcoming runs</h2>
+                <small>{schedules.length} active</small>
+              </div>
+              {schedules.map((s) => (
+                <div className="scheduleRow" key={s.id}>
+                  <Mark site={s.spec.request.site} />
+                  <div>
+                    <b>{sites[s.spec.request.site].name}</b>
+                    <p>{s.spec.request.query || "Synthetic schedule"}</p>
+                  </div>
+                  <div>
+                    <b>
+                      {day(s.next_at)} · {clock(s.next_at)}
+                    </b>
+                    <p>
+                      {s.spec.every_minutes
+                        ? {
+                            60: "Hourly",
+                            1440: "Every 24 hours",
+                            10080: "Every 7 days",
+                          }[s.spec.every_minutes] ||
+                          "Every " + s.spec.every_minutes + " minutes"
+                        : "Once"}
+                    </p>
+                  </div>
+                  <div className="pair">
+                    {s.last_run && (
+                      <button
+                        className="link"
+                        onClick={() => inspect(s.last_run!)}
+                      >
+                        Last run
+                      </button>
+                    )}
+                    <button
+                      onClick={async () => {
+                        try {
+                          await api("schedules/" + s.id + "/cancel", {});
+                          refresh();
+                        } catch (e) {
+                          alert((e as Error).message);
+                        }
+                      }}
+                    >
+                      Cancel schedule
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {!schedules.length && (
+                <div className="empty">
+                  <span>
+                    <Clock3 size={24} />
+                  </span>
+                  <b>No upcoming runs</b>
+                  <p>
+                    Schedule a read once or repeat it hourly, daily or weekly.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+          {page !== "Workflows" && page !== "Schedules" && (
             <div className="table">
               <div className="tablehead">
                 <h2>
@@ -1040,8 +1255,15 @@ function App() {
           )}
         </div>
       </main>
+      {pair && <PairClient close={() => setPair(false)} />}
       {site && (
         <Composer
+          recurring={page === "Schedules"}
+          schedule={() => {
+            compose(undefined);
+            go("Schedules");
+            refresh();
+          }}
           initial={site}
           close={() => compose(undefined)}
           done={(rid) => {

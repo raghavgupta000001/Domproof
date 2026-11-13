@@ -28,7 +28,7 @@ NAMES = {
 }
 LEASE = int(os.getenv("DOMPROOF_LEASE_SECONDS", "20"))
 MAX_ATTEMPTS = 3
-TERMINAL = {"completed", "failed", "denied", "expired", "needs_review"}
+TERMINAL = {"cancelled", "completed", "failed", "denied", "expired", "needs_review"}
 ROOMS = ("Atlas Hall", "Orion Hall")
 READS = ("github", "pypi", "wikipedia", "lab")
 
@@ -85,6 +85,10 @@ class Change(Strict):
 
 
 def template(site):
+    if site == "booking":
+        from .portal import PROGRAM
+
+        return {"site": site, "label": NAMES[site], "steps": PROGRAM}
     if site not in READS:
         return {"site": site, "label": NAMES[site]}
     return Workflow(
@@ -108,6 +112,12 @@ CREATE TABLE IF NOT EXISTS dp_runs(
  UNIQUE(owner,request_key),FOREIGN KEY (owner,site,version) REFERENCES dp_plans);
 ALTER TABLE dp_runs ADD COLUMN IF NOT EXISTS ready_at timestamptz DEFAULT now();
 CREATE INDEX IF NOT EXISTS dp_owner_runs ON dp_runs(owner,created DESC);
+CREATE TABLE IF NOT EXISTS dp_schedules(
+ id text PRIMARY KEY, owner text NOT NULL, request_key text NOT NULL, spec jsonb NOT NULL,
+ next_at timestamptz, last_run text REFERENCES dp_runs, UNIQUE(owner, request_key));
+CREATE INDEX IF NOT EXISTS dp_next ON dp_schedules(next_at) WHERE next_at IS NOT NULL;
+CREATE TABLE IF NOT EXISTS dp_clients(
+ owner text PRIMARY KEY, digest text UNIQUE NOT NULL, expires timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS dp_events(
  seq bigserial PRIMARY KEY,run_id text REFERENCES dp_runs(id),name text,ms int,created timestamptz DEFAULT now());
 CREATE INDEX IF NOT EXISTS dp_run_events ON dp_events(run_id,seq);
@@ -209,26 +219,49 @@ class Jobs:
             return change.parent + 1
 
     async def enqueue(self, owner, key, request):
-        rid = uuid.uuid4().hex
-        body = request.model_dump()
+        async with self.db() as db:
+            return await self.insert(db, owner, key, request)
+
+    async def cancel(self, owner, rid):
         async with self.db() as db:
             row = await one(
-                db,
-                """INSERT INTO dp_runs(id,owner,request_key,request,site,version)
-             SELECT %s,owner,%s,%s,site,version FROM dp_plans WHERE owner=%s AND site=%s
-             ORDER BY version DESC LIMIT 1 ON CONFLICT(owner,request_key) DO NOTHING RETURNING id""",
-                (rid, key, Jsonb(body), owner, request.site),
+                db, "SELECT state FROM dp_runs WHERE id=%s AND owner=%s FOR UPDATE", (rid, owner)
             )
             if not row:
-                existing = await one(
-                    db,
-                    "SELECT id,request FROM dp_runs WHERE owner=%s AND request_key=%s",
-                    (owner, key),
-                )
-                if not existing or body != existing["request"]:
-                    raise Stop("IDEMPOTENCY_CONFLICT")
-                return existing["id"]
-            await event(db, rid, "queued")
+                raise Stop("NOT_FOUND")
+            if row["state"] == "cancelled":
+                return
+            if row["state"] in TERMINAL or await one(
+                db, "SELECT 1 FROM dp_receipts WHERE run_id=%s", (rid,)
+            ):
+                raise Stop("TOO_LATE_TO_CANCEL")
+            await db.execute(
+                """UPDATE dp_runs SET state='cancelled',lease=NULL,lease_until=NULL,
+                    finished=now(),approval=NULL,expires=NULL WHERE id=%s""",
+                (rid,),
+            )
+            await event(db, rid, "cancelled")
+
+    async def insert(self, db, owner, key, request):
+        rid = uuid.uuid4().hex
+        body = request.model_dump()
+        row = await one(
+            db,
+            """INSERT INTO dp_runs(id,owner,request_key,request,site,version)
+         SELECT %s,owner,%s,%s,site,version FROM dp_plans WHERE owner=%s AND site=%s
+         ORDER BY version DESC LIMIT 1 ON CONFLICT(owner,request_key) DO NOTHING RETURNING id""",
+            (rid, key, Jsonb(body), owner, request.site),
+        )
+        if not row:
+            existing = await one(
+                db,
+                "SELECT id,request FROM dp_runs WHERE owner=%s AND request_key=%s",
+                (owner, key),
+            )
+            if not existing or body != existing["request"]:
+                raise Stop("IDEMPOTENCY_CONFLICT")
+            return existing["id"]
+        await event(db, rid, "queued")
         return rid
 
     async def runs(self, owner, rid=None):

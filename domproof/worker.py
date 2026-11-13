@@ -8,13 +8,13 @@ import os
 import uuid
 
 from playwright.async_api import Error
-from redis.asyncio import Redis
 from redis.exceptions import RedisError, ResponseError
 
-from . import portal
+from . import portal, scheduling
 from .browser import browser, run
 from .jobs import LEASE, MAX_ATTEMPTS, READS, Jobs
 from .models import route_request
+from .scheduling import redis_client
 from .telemetry import Usage, span, usage
 from .workflow import Inputs, Stop, Workflow
 
@@ -24,14 +24,14 @@ GROUP = "workers"
 RETRY = {"TIMEOUT", "NETWORK_FAILURE", "HTTP_502", "HTTP_503", "HTTP_504", "BROWSER_ERROR"}
 
 
-async def perform(jobs, job, instance, meter):
+async def perform(jobs, job, instance, meter, *, visit=portal.visit):
     async def observe(name, ms):
         await jobs.step(job, name, ms)
 
     req = job["request"]
     site = job["site"]
     if site not in READS:
-        data = await portal.visit(instance, job, observe)
+        data = await visit(instance, job, observe)
         if site == "timetable":
             return await jobs.finish(job, "completed", meter, result=data)
         if not job["approved"]:
@@ -68,17 +68,32 @@ async def perform(jobs, job, instance, meter):
     await jobs.finish(job, "completed", meter, result=outcome.results, patch=patch)
 
 
-async def renew(jobs, job):
+async def renew(jobs, job, action):
     while True:
-        await asyncio.sleep(max(0.2, LEASE / 3))
-        await jobs.heartbeat(job)
+        await asyncio.sleep(min(2, max(0.2, LEASE / 3)))
+        try:
+            await jobs.heartbeat(job)
+        except Stop:
+            action.cancel()
+            return
+
+
+async def fail(jobs, job, meter, code):
+    if code == "STALE_LEASE":
+        return
+    state = "failed"
+    if code in RETRY and job["attempt"] < MAX_ATTEMPTS:
+        state = "queued"
+    elif job["approved"]:
+        state = "needs_review"
+    await jobs.finish(job, state, meter, error=code)
 
 
 async def handle(jobs, rid):
     job = await jobs.claim(rid)
     if not job:
         return
-    beat = asyncio.create_task(renew(jobs, job))
+    beat = None
     meter = Usage()
     token = usage.set(meter)
     try:
@@ -87,7 +102,14 @@ async def handle(jobs, rid):
             try:
                 async with asyncio.timeout(150), browser() as instance:
                     with span(rid, "browser"):
-                        await perform(jobs, job, instance, meter)
+                        action = asyncio.create_task(perform(jobs, job, instance, meter))
+                        beat = asyncio.create_task(renew(jobs, job, action))
+                        try:
+                            await action
+                        except asyncio.CancelledError:
+                            if asyncio.current_task().cancelling():
+                                raise
+                            return
                 return
             except (Stop, Error, TimeoutError) as exc:
                 code = (
@@ -100,27 +122,13 @@ async def handle(jobs, rid):
             except Exception as exc:  # noqa: BLE001 - isolate unexpected errors at the worker boundary
                 logger.error("trace=%s error=%s", rid, type(exc).__name__)
                 code = "WORKER_ERROR"
-            if code == "STALE_LEASE":
-                return
-            state = "failed"
-            if code in RETRY and job["attempt"] < MAX_ATTEMPTS:
-                state = "queued"
-            elif job["approved"]:
-                state = "needs_review"
-            await jobs.finish(job, state, meter, error=code)
+            await fail(jobs, job, meter, code)
     finally:
         usage.reset(token)
-        beat.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Stop):
-            await beat
-
-
-def redis_client():
-    return Redis.from_url(
-        os.getenv("DOMPROOF_REDIS", "redis://127.0.0.1:55439"),
-        decode_responses=True,
-        socket_timeout=4,
-    )
+        if beat:
+            beat.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Stop):
+                await beat
 
 
 async def ensure_group(redis):
@@ -137,13 +145,21 @@ async def publish_loop(jobs, redis):
         with span(rid, "enqueue"):
             await redis.xadd(STREAM, {"id": rid})
 
+    sync_at = 0
     while True:
+        clock = asyncio.get_running_loop().time()
+        if clock >= sync_at:
+            await scheduling.reconcile(jobs, redis)
+            sync_at = clock + 3
+        await scheduling.tick(jobs, redis)
         await jobs.dispatch(publish)
         await asyncio.sleep(0.35)
 
 
 async def listen(jobs, redis):
     consumer = uuid.uuid4().hex
+    recycle = int(os.getenv("DOMPROOF_RECYCLE_AFTER", "0"))
+    processed = 0
     await ensure_group(redis)
     while True:
         pending = await redis.xautoclaim(STREAM, GROUP, consumer, LEASE * 1000, "0-0", count=1)
@@ -160,6 +176,11 @@ async def listen(jobs, redis):
             async with redis.pipeline() as pipe:
                 await pipe.xack(STREAM, GROUP, message).xdel(STREAM, message).execute()
 
+            processed += 1
+            if recycle and processed >= recycle:
+                logger.info("Recycling after %d deliveries", processed)
+                return
+
 
 async def main():
     jobs = Jobs()
@@ -168,8 +189,10 @@ async def main():
         while True:
             try:
                 async with asyncio.TaskGroup() as tasks:
-                    tasks.create_task(publish_loop(jobs, redis))
-                    tasks.create_task(listen(jobs, redis))
+                    publisher = tasks.create_task(publish_loop(jobs, redis))
+                    await listen(jobs, redis)
+                    publisher.cancel()
+                return
             except* (RedisError, Stop) as exc:
                 logger.warning("Worker reconnect: %s", type(exc).__name__)
                 await asyncio.sleep(1)

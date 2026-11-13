@@ -1,0 +1,3 @@
+# Host tools for the stdio bridge and the process-tree load test
+mcp==1.30.0
+psutil==7.2.2
