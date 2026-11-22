@@ -1,0 +1,57 @@
+Submitted 18 reads and cancelled one more
+dp-worker-57b44b5c88-xzc4g   1/1   Running   0     4s
+dp-worker-57b44b5c88-zgcq4   1/1   Running   0     23s
+completed|8|1|8
+cancelled|1|0|0
+running|2|1|0
+queued|8|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Running     0     8s
+dp-worker-57b44b5c88-zgcq4   0/1   Completed   0     27s
+completed|16|1|16
+cancelled|1|0|0
+queued|2|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Running   1 (4s ago)   13s
+dp-worker-57b44b5c88-zgcq4   1/1   Running   1 (6s ago)   32s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Running   1 (8s ago)    17s
+dp-worker-57b44b5c88-zgcq4   1/1   Running   1 (10s ago)   36s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Running   1 (13s ago)   22s
+dp-worker-57b44b5c88-zgcq4   1/1   Running   1 (15s ago)   41s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Running   1 (17s ago)   26s
+dp-worker-57b44b5c88-zgcq4   1/1   Running   1 (19s ago)   45s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Terminating   1 (21s ago)   30s
+dp-worker-57b44b5c88-zgcq4   1/1   Running       1 (23s ago)   49s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Terminating   1 (26s ago)   35s
+dp-worker-57b44b5c88-zgcq4   1/1   Running       1 (28s ago)   54s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Terminating   1 (30s ago)   39s
+dp-worker-57b44b5c88-zgcq4   1/1   Running       1 (32s ago)   58s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Terminating   1 (34s ago)   43s
+dp-worker-57b44b5c88-zgcq4   1/1   Running       1 (36s ago)   62s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Terminating   1 (39s ago)   48s
+dp-worker-57b44b5c88-zgcq4   1/1   Running       1 (41s ago)   67s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-xzc4g   1/1   Terminating   1 (43s ago)   52s
+dp-worker-57b44b5c88-zgcq4   1/1   Running       1 (45s ago)   71s
+completed|18|1|18
+cancelled|1|0|0
+dp-worker-57b44b5c88-zgcq4   1/1   Running   1 (49s ago)   75s
+completed|18|1|18
+cancelled|1|0|0
+depth=10 workers=1->2
+depth=0 workers=2->1

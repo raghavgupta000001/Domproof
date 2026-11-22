@@ -1,0 +1,29 @@
+[
+  {
+    "contexts": 1,
+    "correct": 12,
+    "seconds": 10.63,
+    "jobs_per_second": 1.13,
+    "queue_ms_p50": 4325,
+    "queue_ms_p95": 9480,
+    "peak_tree_rss_mib": 992
+  },
+  {
+    "contexts": 2,
+    "correct": 12,
+    "seconds": 5.65,
+    "jobs_per_second": 2.12,
+    "queue_ms_p50": 1967,
+    "queue_ms_p95": 4522,
+    "peak_tree_rss_mib": 1901
+  },
+  {
+    "contexts": 4,
+    "correct": 12,
+    "seconds": 4.06,
+    "jobs_per_second": 2.96,
+    "queue_ms_p50": 1483,
+    "queue_ms_p95": 2641,
+    "peak_tree_rss_mib": 3709
+  }
+]
