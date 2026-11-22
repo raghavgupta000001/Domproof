@@ -1,0 +1,183 @@
+{
+  "trials": 540,
+  "gate": true,
+  "methods": {
+    "manual": {
+      "rounds": [
+        {
+          "correct": 34,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 0,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        },
+        {
+          "correct": 34,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 0,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        },
+        {
+          "correct": 34,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 0,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        }
+      ],
+      "matched": {
+        "n": 102,
+        "p50_ms": 1456,
+        "p95_ms": 2179
+      },
+      "recovery_sources": {},
+      "calls": 0,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    "compiled": {
+      "rounds": [
+        {
+          "correct": 34,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 0,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        },
+        {
+          "correct": 34,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 0,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        },
+        {
+          "correct": 34,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 0,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        }
+      ],
+      "matched": {
+        "n": 102,
+        "p50_ms": 1473,
+        "p95_ms": 2189
+      },
+      "recovery_sources": {},
+      "calls": 0,
+      "tokens": 0,
+      "timeouts": 0
+    },
+    "repair": {
+      "rounds": [
+        {
+          "correct": 46,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 12,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        },
+        {
+          "correct": 46,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 12,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        },
+        {
+          "correct": 46,
+          "safe_stops": 14,
+          "unsafe": 0,
+          "by_family": {
+            "clean": 12,
+            "cosmetic": 10,
+            "semantic_drift": 12,
+            "ambiguous_or_wrong": 8,
+            "transient_network": 8,
+            "redelivery": 4,
+            "invalid_approval": 3,
+            "unknown_effect": 3
+          }
+        }
+      ],
+      "matched": {
+        "n": 102,
+        "p50_ms": 1491,
+        "p95_ms": 2235
+      },
+      "recovery_sources": {
+        "verified_action_attribute": 27,
+        "local_proposal": 9
+      },
+      "calls": 36,
+      "tokens": 2277,
+      "timeouts": 0
+    }
+  }
+}
