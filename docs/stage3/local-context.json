@@ -1,0 +1,143 @@
+{
+  "local": "qwen2.5:3b",
+  "cloud": null,
+  "calls": 0,
+  "reserved_usd": "0",
+  "billed_usd": 0,
+  "cases": [
+    {
+      "case": "clean",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "verified",
+          "ms": 448,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "alias",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "verified",
+          "ms": 540,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "rename",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "verified",
+          "ms": 6301,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "dom_a",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "NO_SAFE_CANDIDATE",
+          "ms": 1457,
+          "cloud_calls": 0
+        },
+        {
+          "tier": "local_dom",
+          "outcome": "verified",
+          "ms": 7309,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "dom_b",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "NO_SAFE_CANDIDATE",
+          "ms": 1003,
+          "cloud_calls": 0
+        },
+        {
+          "tier": "local_dom",
+          "outcome": "verified",
+          "ms": 2922,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "visual_a",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "NO_SAFE_CANDIDATE",
+          "ms": 998,
+          "cloud_calls": 0
+        },
+        {
+          "tier": "local_dom",
+          "outcome": "NO_SAFE_CANDIDATE",
+          "ms": 3170,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "visual_b",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "NO_SAFE_CANDIDATE",
+          "ms": 1027,
+          "cloud_calls": 0
+        },
+        {
+          "tier": "local_dom",
+          "outcome": "NO_SAFE_CANDIDATE",
+          "ms": 1006,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "duplicate",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "AMBIGUOUS_CONTROL",
+          "ms": 146,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "wrong",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "WRONG_DESTINATION",
+          "ms": 1679,
+          "cloud_calls": 0
+        }
+      ]
+    },
+    {
+      "case": "challenge",
+      "attempts": [
+        {
+          "tier": "local",
+          "outcome": "ACCESS_CHALLENGE",
+          "ms": 136,
+          "cloud_calls": 0
+        }
+      ]
+    }
+  ]
+}

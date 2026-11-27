@@ -1,0 +1,108 @@
+{
+  "cases": 9,
+  "passed": 9,
+  "completed": 5,
+  "median_completed_ms": 1223,
+  "p95_completed_ms": 1512,
+  "checks": [
+    {
+      "case": "read",
+      "state": "completed",
+      "expected": "completed",
+      "passed": true,
+      "error": null,
+      "elapsed_ms": 1006,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "empty",
+      "state": "completed",
+      "expected": "completed",
+      "passed": true,
+      "error": null,
+      "elapsed_ms": 1229,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "alias",
+      "state": "completed",
+      "expected": "completed",
+      "passed": true,
+      "error": null,
+      "elapsed_ms": 1223,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "duplicates",
+      "state": "failed",
+      "expected": "failed",
+      "passed": true,
+      "error": "AMBIGUOUS_CONTROL",
+      "elapsed_ms": 739,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "unavailable",
+      "state": "failed",
+      "expected": "failed",
+      "passed": true,
+      "error": "HTTP_503",
+      "elapsed_ms": 8148,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 3
+    },
+    {
+      "case": "challenge",
+      "state": "failed",
+      "expected": "failed",
+      "passed": true,
+      "error": "ACCESS_CHALLENGE",
+      "elapsed_ms": 1002,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "private",
+      "state": "completed",
+      "expected": "completed",
+      "passed": true,
+      "error": null,
+      "elapsed_ms": 764,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "approve",
+      "state": "completed",
+      "expected": "completed",
+      "passed": true,
+      "error": null,
+      "elapsed_ms": 1512,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    },
+    {
+      "case": "deny",
+      "state": "denied",
+      "expected": "denied",
+      "passed": true,
+      "error": null,
+      "elapsed_ms": 831,
+      "calls": 0,
+      "tokens": 0,
+      "attempt": 1
+    }
+  ]
+}

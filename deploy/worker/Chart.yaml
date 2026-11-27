@@ -1,0 +1,4 @@
+apiVersion: v2
+name: domproof-worker
+description: Playwright workers and a Redis stream scaler for a dedicated Domproof queue
+version: 0.1.0
