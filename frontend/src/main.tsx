@@ -37,6 +37,7 @@ import {
   ShieldCheck,
   TableProperties,
   Timer,
+  TrainFront,
   Workflow,
   X,
   AlertCircle,
@@ -59,6 +60,13 @@ const sites = {
     icon: Package,
     kind: "Live",
     default: "fastapi",
+  },
+  rail: {
+    name: "Indian Railways",
+    desc: "Find a reserved train name by its five-digit number.",
+    icon: TrainFront,
+    kind: "Live",
+    default: "12002",
   },
   booking: {
     name: "Room booking",
@@ -147,6 +155,12 @@ const reasons: Record<string, string> = {
   ACCESS_CHALLENGE: "The page needs a manual check. The browser stopped.",
   OLLAMA_UNAVAILABLE_OR_INVALID:
     "Local model unavailable. Check the worker connection to Ollama.",
+  FIVE_DIGIT_TRAIN_NUMBER:
+    "Enter a five-digit train number, including any leading zero.",
+  NO_EXACT_TRAIN_MATCH:
+    "The railway site did not return a unique match for that number.",
+  TRAIN_SUGGESTIONS_UNAVAILABLE:
+    "The railway site did not return suggestions in time.",
   TIMEOUT: "The page did not finish loading in time.",
 };
 const pages = {
@@ -399,9 +413,14 @@ function Composer({
         <div key={site}>
           {sites[site].default && (
             <label>
-              {site === "pypi" ? "Package name" : "Search query"}
+              {site === "rail"
+                ? "Train number"
+                : site === "pypi"
+                  ? "Package name"
+                  : "Search query"}
               <input
                 name="query"
+                pattern={site === "rail" ? "[0-9]{5}" : undefined}
                 required
                 maxLength={120}
                 defaultValue={sites[site].default}
@@ -799,7 +818,7 @@ function Command({ done }: { done: (id: string) => void }) {
       done(r.id);
     } catch {
       warn(
-        "Try a public GitHub, PyPI or Wikipedia lookup with a single topic.",
+        "Try “Find train 12951” or a public GitHub, PyPI or Wikipedia lookup.",
       );
     } finally {
       lock(false);
@@ -881,8 +900,11 @@ function App() {
     search("");
     select("");
   }
+  const live = runs.filter((r) => sites[r.site].kind === "Live");
   const approved = runs.filter(waiting);
-  const list = (page === "Approvals" ? approved : runs).filter(
+  const list = (
+    page === "Approvals" ? approved : page === "Overview" ? live : runs
+  ).filter(
     (r) =>
       (!filter || r.state === filter) &&
       [sites[r.site].name, desc(r), r.id]
@@ -890,20 +912,20 @@ function App() {
         .toLowerCase()
         .includes(term.toLowerCase()),
   );
-  const success = runs.filter((r) => r.state === "completed");
+  const success = live.filter((r) => r.state === "completed");
   const durations = success
     .map(duration)
     .filter((n): n is number => n !== null)
     .sort((a, b) => a - b);
   const n = durations.length,
     median = n ? (durations[n >> 1] + durations[(n - 1) >> 1]) / 2 : null;
-  const finished = runs.filter((r) =>
+  const finished = live.filter((r) =>
     ["completed", "failed", "needs_review"].includes(r.state),
   ).length;
   const overview = page === "Overview",
     historyRows = versions.filter((v) => v.site === history);
   const stats = [
-    { label: "Total runs", icon: Activity, value: runs.length, color: "mint" },
+    { label: "Live runs", icon: Activity, value: live.length, color: "mint" },
     {
       label: "Success rate",
       icon: CheckCircle2,
@@ -919,9 +941,9 @@ function App() {
       color: "purple",
     },
     {
-      label: "Pending approvals",
+      label: "Live sites used",
       icon: Clock3,
-      value: approved.length,
+      value: new Set(live.map((r) => r.site)).size,
       color: "amber",
     },
   ];
@@ -991,7 +1013,7 @@ function App() {
                 {
                   {
                     Overview:
-                      "Monitor your browser automations and review recent activity.",
+                      "Results from live websites only. See Runs for all activity.",
                     Workflows:
                       "Start a workflow or inspect its version history.",
                     Schedules:
@@ -1048,7 +1070,7 @@ function App() {
               )}
               <div className="cards">
                 {(Object.keys(sites) as Site[])
-                  .slice(0, overview ? 3 : 6)
+                  .slice(0, overview ? 3 : undefined)
                   .map((k) => (
                     <div className="card" key={k}>
                       <button className="cardBody" onClick={() => compose(k)}>

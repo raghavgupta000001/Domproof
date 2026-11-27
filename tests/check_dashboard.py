@@ -31,6 +31,7 @@ with sync_playwright() as pw, pw.chromium.launch(channel="chrome") as b:
         p.screenshot(path=".domproof/dp2_" + name + ".png", full_page=True)
 
     shot("home")
+    click("Workflows")
     start("Room booking")
     state("Needs approval")
     shot("approve")
@@ -38,7 +39,6 @@ with sync_playwright() as pw, pw.chromium.launch(channel="chrome") as b:
     state("Completed")
     p.get_by_text("Receipt DP-").wait_for()
     click("Close")
-    click("Workflows")
     start("Selector repair")
     state("Completed")
     click("Save as v2")
@@ -52,6 +52,7 @@ with sync_playwright() as pw, pw.chromium.launch(channel="chrome") as b:
     start("PyPI package")
     state("Completed")
     click("Close")
+    click("Workflows")
     start("Room booking")
     state("Needs approval")
     click("Close")
