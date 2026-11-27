@@ -12,6 +12,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import Field, model_validator
 
+from . import rail
 from .lab import SCENARIOS
 from .models import intent_site
 from .pypi import canonical
@@ -20,6 +21,7 @@ from .workflow import Inputs, Step, Stop, Strict, Workflow, spec
 
 NAMES = {
     "github": "GitHub repositories",
+    "rail": "Indian Railways",
     "pypi": "PyPI package",
     "wikipedia": "Wikipedia search",
     "lab": "Selector repair",
@@ -30,7 +32,7 @@ LEASE = int(os.getenv("DOMPROOF_LEASE_SECONDS", "20"))
 MAX_ATTEMPTS = 3
 TERMINAL = {"cancelled", "completed", "failed", "denied", "expired", "needs_review"}
 ROOMS = ("Atlas Hall", "Orion Hall")
-READS = ("github", "pypi", "wikipedia", "lab")
+READS = ("github", "pypi", "wikipedia", "rail", "lab")
 
 
 class Slot(Strict):
@@ -46,7 +48,7 @@ class Slot(Strict):
 
 
 class Request(Strict):
-    site: Literal["github", "wikipedia", "pypi", "lab", "booking", "timetable"]
+    site: Literal["github", "wikipedia", "rail", "pypi", "lab", "booking", "timetable"]
     query: str = ""
     natural: bool = False
     limit: int = Field(default=5, ge=1, le=5)
@@ -62,6 +64,8 @@ class Request(Strict):
             Inputs(query=self.query, limit=self.limit)
         elif self.query or self.repair:
             raise ValueError("Unexpected private data")
+        if self.site == "rail" and not self.natural:
+            rail.search_url(self.query)
         if self.site == "pypi" and not self.natural:
             canonical(self.query)
         if (self.site == "booking") != (self.booking is not None):
@@ -93,7 +97,9 @@ def template(site):
         return {"site": site, "label": NAMES[site]}
     return Workflow(
         site=site,
-        label={"pypi": "Package name", "wikipedia": "Search Wikipedia"}.get(site, "Search GitHub"),
+        label={"rail": rail.LABEL, "pypi": "Package name", "wikipedia": "Search Wikipedia"}.get(
+            site, "Search GitHub"
+        ),
         steps=tuple(Step(op=k, arg=v) for k, v in spec(site)),
     ).model_dump(mode="json")
 

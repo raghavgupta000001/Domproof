@@ -10,11 +10,12 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.async_api import Error, TimeoutError, async_playwright, expect
 
-from . import lab, models, pypi, wiki
+from . import lab, models, pypi, rail, wiki
 from .workflow import SPEC, Event, Inputs, Site, Stop, Workflow, compile_trace
 
-READERS = {"wikipedia": wiki, "pypi": pypi}
+READERS = {"rail": rail, "wikipedia": wiki, "pypi": pypi}
 ORIGIN = {
+    "rail": rail.ORIGIN,
     "pypi": pypi.ORIGIN,
     "wikipedia": wiki.ORIGIN,
     "github": "https://github.com",
@@ -154,8 +155,18 @@ class Session:
         if self.site in READERS:
             reader = READERS[self.site]
             if op == "open":
-                await page.goto(reader.search_url(arg), wait_until="domcontentloaded")
+                await page.goto(
+                    reader.search_url(arg),
+                    wait_until="load" if self.site == "rail" else "domcontentloaded",
+                )
                 await self.check()
+            elif self.site == "rail" and op == "verify":
+                self.train = await rail.identify(page, arg)
+            elif self.site == "rail" and op == "extract":
+                await self.check()
+                self.results = await rail.read(page, self.inputs.query)
+                if self.results != self.train:
+                    raise Stop("TRAIN_RESULT_CHANGED")
             elif op == "verify":
                 await reader.verify(page, arg)
             elif op == "extract":
@@ -241,14 +252,14 @@ async def run(
         record.parent.mkdir(parents=True, exist_ok=True)
     ctx = await instance.new_context(
         locale="en-US",
-        java_script_enabled=site not in READERS,
+        java_script_enabled=site not in READERS or site == "rail",
         service_workers="block",
         record_video_dir=record.parent if record else None,
     )
     async with ctx:
         page = await ctx.new_page()
         page.set_default_timeout(15000 if site == "github" else 2500)
-        page.set_default_navigation_timeout(30000 if site == "github" else 3000)
+        page.set_default_navigation_timeout(30000 if site in {"github", "rail"} else 15000)
         s = Session(
             page,
             site,
@@ -256,7 +267,9 @@ async def run(
             plan.label
             if plan
             else (
-                "Package name"
+                rail.LABEL
+                if site == "rail"
+                else "Package name"
                 if site == "pypi"
                 else "Search Wikipedia"
                 if site == "wikipedia"
@@ -270,6 +283,25 @@ async def run(
             req = route.request
             url = urlsplit(req.url)
             destination = f"{url.scheme}://{url.netloc}"
+            if site == "rail":
+                if req.is_navigation_request():
+                    if (
+                        req.url != rail.URL
+                        or req.frame != page.main_frame
+                        or req.method != "GET"
+                        or req.redirected_from
+                    ):
+                        s.failure = "BLOCKED_NAVIGATION"
+                        return await route.abort()
+                    return await route.continue_()
+                if (
+                    destination == rail.ORIGIN
+                    and req.method == "GET"
+                    and req.resource_type in {"script", "stylesheet", "xhr", "fetch"}
+                    and not req.redirected_from
+                ):
+                    return await route.continue_()
+                return await route.abort()
             if req.is_navigation_request():
                 if (
                     destination != s.origin

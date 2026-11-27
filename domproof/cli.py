@@ -38,7 +38,7 @@ def parser():
         sub = subs.add_parser(command)
         if command != "discover":
             sub.add_argument(
-                "--site", choices=["github", "lab", "wikipedia", "pypi"], default="github"
+                "--site", choices=["github", "lab", "wikipedia", "rail", "pypi"], default="github"
             )
         if command in {"show", "replay"}:
             sub.add_argument("--version", type=int)
@@ -119,6 +119,8 @@ async def execute(args, db):
             other = Inputs(
                 query=("requests" if inputs.query != "requests" else "fastapi")
                 if site == "pypi"
+                else ("12002" if inputs.query != "12002" else "12951")
+                if site == "rail"
                 else "Solar system"
                 if site == "wikipedia" and inputs.query != "Solar system"
                 else "Physics"
@@ -142,7 +144,7 @@ async def execute(args, db):
         "diff": diff,
         "patch_saved": approved is not None,
         "cloud_calls": int(result.method == "gemini"),
-        "local_calls": int(command == "ask") + int(result.method == "local"),
+        "local_calls": int(command == "ask" and site in {"lab","github"}) + int(result.method == "local"),
         "steps": [{"op": e.op, "ms": e.elapsed_ms} for e in result.trace],
         "results": result.results,
     }

@@ -37,7 +37,10 @@ async def call(*, request=None, key=None, rid=None):
 
 @mcp.tool()
 async def search(
-    site: Literal["github", "wikipedia", "pypi", "lab"], query: str, request_id: str, limit: int = 5
+    site: Literal["github", "wikipedia", "rail", "pypi", "lab"],
+    query: str,
+    request_id: str,
+    limit: int = 5,
 ) -> dict[str, Any]:
     """Submit a typed public lookup. Reuse request_id when retrying."""
     return await call(request=Request(site=site, query=query, limit=limit), key=request_id)
