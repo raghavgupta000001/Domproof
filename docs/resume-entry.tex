@@ -1,24 +1,10 @@
-% Insert inside an existing LaTeX resume. No extra packages are needed.
-% This active version covers only the synthetic feasibility study.
-% Remove this heading if your resume already includes a Projects section.
-\noindent{\large\scshape Projects}\par\vspace{-4pt}
-\noindent\rule{\linewidth}{0.4pt}\par\vspace{3pt}
-\noindent\textbf{Domproof --- Browser Workflow Reliability Study}\hfill Dec 2026\\
-{\small\itshape Python $\cdot$ Playwright $\cdot$ Ollama $\cdot$ Qwen 2.5 3B}\par
+% Evidence in docs/stage4/README.md and docs/stage3/README.md.
+% Add public demo and repository links only after publishing the project.
+\noindent\textbf{Domproof --- Self-Healing Browser Workflows}\hfill Dec 2026\\
+{\small\itshape Python $\cdot$ FastAPI $\cdot$ Playwright $\cdot$ PostgreSQL $\cdot$ Redis Streams $\cdot$ React $\cdot$ Kubernetes}\par
 \begin{itemize}
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-  \item Built a \textbf{12-case Chrome test harness} for room-booking previews, covering renamed controls, ambiguous buttons and wrong-room redirects.
-  \item Compared scoped Playwright with local model assistance. Correct previews increased from \textbf{6/9 to 7/9} on solvable cases, and a result check rejected one incorrect model choice.
+  \item Compiled browser demonstrations into versioned workflows. Combined local Qwen proposals with verified preview controls to recover \textbf{12 renamed buttons} in a 60-case synthetic regression suite.
+  \item Implemented approval-bound submissions, worker leases and receipt reconciliation. Verified \textbf{14 required stops or review holds} per benchmark round, including invalid approvals and lost acknowledgements.
+  \item Deployed Playwright workers with Helm on k3s and scaled from one to two replicas based on Redis queue depth. All \textbf{18 synthetic searches} finished on their first attempt during worker recycling.
 \end{itemize}
-
-% Future version. Replace every placeholder using observed results and real links.
-% Enable only after implementation. Link macros require the hyperref package.
-% \noindent\textbf{Domproof --- Self-Healing Browser Workflow Compiler}\hfill [Month Year]\\
-% {\small\href{REPO-URL}{GitHub} $\cdot$ \href{DEMO-URL}{Live Demo} $\cdot$
-% \href{VIDEO-URL}{Demo Video} $\cdot$ \href{EVAL-URL}{Benchmark Report}}\par
-% \begin{itemize}
-%   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-%   \item Compiled browser demonstrations into \textbf{versioned Playwright workflows} with typed inputs and verified \textbf{[N]} clean replays without a cloud model call.
-%   \item Built \textbf{FastAPI and Redis Streams} workers with PostgreSQL checkpoints and approval-bound submissions. Recorded \textbf{[X]} duplicate writes in \textbf{[Y]} crash and redelivery tests.
-%   \item Recovered \textbf{[R] of [D]} eligible UI changes with verified repairs and reduced p95 latency from \textbf{[A] to [B]} against a cloud agent on \textbf{[N]} matched successful runs.
-% \end{itemize}

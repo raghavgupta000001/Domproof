@@ -1,0 +1,53 @@
+[
+  {
+    "site": "pypi",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "cloud_calls": 0,
+    "calls": 0,
+    "patch": null,
+    "package": "fastapi 0.170.1"
+  },
+  {
+    "site": "pypi",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "cloud_calls": 0,
+    "calls": 0,
+    "patch": null,
+    "package": "redis 8.2.1"
+  },
+  {
+    "site": "lab",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "cloud_calls": 0,
+    "calls": 0,
+    "patch": {
+      "to": "Search GitHub repositories",
+      "from": "Search GitHub",
+      "method": "alias"
+    }
+  },
+  {
+    "site": "lab",
+    "version": 2,
+    "state": "failed",
+    "error": "WRONG_DESTINATION",
+    "cloud_calls": 0,
+    "calls": 1,
+    "patch": null
+  },
+  {
+    "site": "booking",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "cloud_calls": 0,
+    "calls": 0,
+    "patch": null
+  }
+]

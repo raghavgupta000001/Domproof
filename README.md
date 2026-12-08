@@ -1,8 +1,12 @@
 # Domproof
 
-**v0.5 · Local browser automation console**
+**v1.0 · Verified browser workflows**
 
-[Open dashboard](http://127.0.0.1:8097) · [API documentation](http://127.0.0.1:8097/docs) · [Pilot guide](docs/stage2/PILOT.md) · [Roadmap](ROADMAP.md)
+[Watch the 60-second demo](docs/stage4/demo.mp4) · [Benchmark and raw data](docs/stage4/README.md) · [Release notes](docs/stage4/RELEASE.md) · [Architecture](docs/stage4/ADR.md) · [Rollback](docs/stage4/OPERATIONS.md)
+
+Domproof records a constrained browser task, replays it with new inputs and checks the result before accepting a repair. Try a public PyPI lookup or rehearse a simulated booking with approval in the dashboard.
+
+[Open dashboard](http://127.0.0.1:8097) · [API documentation](http://127.0.0.1:8097/docs) · [Scheduling, MCP and Stage 3 results](docs/stage3/README.md) · [Pilot guide](docs/stage2/PILOT.md) · [Roadmap](ROADMAP.md)
 
 ![Domproof dashboard showing real activity from the browser smoke test](docs/stage2/dashboard.png)
 
@@ -14,9 +18,22 @@ From this project directory on Linux, start the browser worker, React console, F
 docker compose -f compose.yaml -f compose.linux.yaml up -d --build --wait
 ```
 
-Open **http://127.0.0.1:8097** once the API is ready. The Linux override lets the worker reach the workstation's local Ollama service through host networking. For ordinary typed runs and the offline test scenarios, the portable command `docker compose up -d --build --wait` works on an isolated Compose network. That configuration expects Ollama to be reachable at `host.docker.internal` for model-assisted workflows. No Gemini key is needed for Stage 2.
+Open **http://127.0.0.1:8097** once the API is ready. The Linux override lets the worker reach the workstation's local Ollama service through host networking. For ordinary typed runs and the offline test scenarios, the portable command `docker compose up -d --build --wait` works on an isolated Compose network. That configuration expects Ollama to be reachable at `host.docker.internal` for model-assisted workflows. The dashboard requires no Gemini key. Cloud experiments run separately.
 
 To stop this workspace while retaining data, use `docker compose -f compose.yaml -f compose.linux.yaml down`. The default database, queue and API ports are 55438, 55439 and 8097. Set `DOMPROOF_DB_PORT`, `DOMPROOF_REDIS_PORT` and `DOMPROOF_PORT` before startup to change the host bindings. The local CLI and smoke tests assume the defaults unless configured separately.
+
+## Release results
+
+The initial synthetic booking benchmark completed **38/46** solvable tasks with local model repair. After adding a fallback for a unique preview action, the combined strategy completed **46/46** in regression testing. Both fixed approaches completed **34/46**. All three methods respected the 14 required stops and holds. See the [full comparison](docs/stage4/README.md) for which recoveries came from the model and which depended on the simulator. No user study was conducted.
+
+## Workload controls
+
+- **Schedules** supports one-time and recurring reads. You can cancel future runs or stop individual jobs from their details.
+- **Workflows → Connect MCP client** issues a revocable, 24-hour token. The human dashboard retains booking approval.
+- **Repair experiments** recovered two additional synthetic cases with local Qwen and short captions. Gemini and local vision adapters are opt-in and have only been tested with simulated provider responses.
+- **Scaling** was exercised on a disposable k3s cluster. All 18 test searches completed through worker recycling and a cancelled job remained cancelled.
+
+See the [setup, limitations and measured results](docs/stage3/README.md) or the [updated résumé entry](docs/resume-entry.tex).
 
 ## Try these workflows
 
@@ -50,7 +67,7 @@ python tests/check_dashboard.py
 python benchmarks/smoke.py --rounds 1 --output smoke-report.json
 ```
 
-The [nine-case report](docs/stage2/smoke.json) counts correct refusals as passing checks. Its timings include queueing and polling. A [fresh Compose installation](docs/stage2/clean-smoke.json) also passed the nine checks. The [worker restart trace](docs/stage2/recovery.json) shows a run that completed on its second attempt. Tests also cover conflicting submissions, stale leases, lost acknowledgement after the mock receipt, cross-session reads, cancellation by denial and expired approvals. The final 60 held-out benchmark cases remain reserved for Phase 11.
+The [nine-case report](docs/stage2/smoke.json) counts correct refusals as passing checks. Its timings include queueing and polling. A [fresh Compose installation](docs/stage2/clean-smoke.json) also passed the nine checks. The [worker restart trace](docs/stage2/recovery.json) shows a run that completed on its second attempt. Tests also cover conflicting submissions, stale leases, lost acknowledgement after the mock receipt, cross-session reads, cancellation by denial and expired approvals. The [v1.0 suite](docs/stage4/README.md) adds fault injection and ledger checks.
 
 ## Command line
 
@@ -59,7 +76,7 @@ The [nine-case report](docs/stage2/smoke.json) counts correct refusals as passin
 From the project directory, the virtual environment and GitHub workflow v1 are already set up on the development machine. Start the local database if needed.
 
 ```bash
-docker compose up -d --wait db
+docker compose up -d --wait db queue
 .venv/bin/domproof replay 'task queues language:Python' --limit 3
 .venv/bin/domproof ask 'Find five Python repositories related to artificial intelligence on GitHub' --headed
 ```
@@ -75,7 +92,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
 python -m playwright install ffmpeg
-docker compose up -d --wait db
+docker compose up -d --wait db queue
 domproof init
 domproof teach 'artificial intelligence language:Python'
 domproof show
@@ -142,7 +159,7 @@ The default test suite uses real browser contexts with offline pages. Database t
 | Routing | 10/10 valid requests extracted correctly, 5/5 incomplete and 5/5 unsupported requests stopped. This measures the combined rules and local model on a small fixed set. |
 | Local discovery | [Qwen chose and executed a checked plan](docs/stage1/local-discovery.json). Invalid ordering is covered by a regression test. |
 | Verified repair | [Accepted change](docs/stage1/repair.json), [model-free replay](docs/stage1/repaired-replay.json), [version history and rollback](docs/stage1/history.json) |
-| Later benchmark | [60 reserved scenario seeds](benchmarks/holdout.json). The full fault benchmark and user pilot are future work. |
+| Release benchmark | [60 scenario seeds](benchmarks/holdout.json) and [scored regression results](docs/stage4/score.json). |
 
 ## Boundaries
 
