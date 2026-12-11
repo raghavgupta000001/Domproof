@@ -1,0 +1,165 @@
+[
+  {
+    "id": "4d34b63ca77c4af88ce006c2e3f6a24c",
+    "site": "rail",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:06:23.805958+00:00",
+    "finished": "2026-12-28T21:06:27.290962+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en",
+        "name": "12002 - SHATABDI EXPRES"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "12002",
+    "verified": true
+  },
+  {
+    "id": "fcbf67b765ff4b93865142a7a2e15581",
+    "site": "pypi",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:06:30.765117+00:00",
+    "finished": "2026-12-28T21:06:31.794759+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://pypi.org/project/requests/",
+        "name": "requests 2.34.2"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "requests",
+    "verified": true
+  },
+  {
+    "id": "7962b84d31d84ffcac21e4d9dfdd9950",
+    "site": "github",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:06:34.253671+00:00",
+    "finished": "2026-12-28T21:06:37.674413+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://github.com/guidoeco/gb-path-locations",
+        "name": "guidoeco/gb-path-locations"
+      },
+      {
+        "url": "https://github.com/akazukin5151/marey",
+        "name": "akazukin5151/marey"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "railway timetable language:Python",
+    "verified": true
+  },
+  {
+    "id": "a00ed4f222b84881bf3c6d0964e3b223",
+    "site": "wikipedia",
+    "version": 1,
+    "state": "failed",
+    "error": "HTTP_429",
+    "created": "2026-12-28T21:06:41.416840+00:00",
+    "finished": "2026-12-28T21:06:42.810152+00:00",
+    "attempt": 1,
+    "result": null,
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "Indian Railways",
+    "verified": false
+  },
+  {
+    "id": "87fe7c750bba4c34881f8b881b354bc5",
+    "site": "rail",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:06:45.131919+00:00",
+    "finished": "2026-12-28T21:06:48.782253+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en",
+        "name": "12951 - NDLS TEJAS RAJ"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "12951",
+    "verified": true
+  },
+  {
+    "id": "2d65c08f4a2745fab6657a4cd45db13a",
+    "site": "pypi",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:06:50.982405+00:00",
+    "finished": "2026-12-28T21:06:52.689523+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://pypi.org/project/playwright/",
+        "name": "playwright 1.66.1"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "playwright",
+    "verified": true
+  },
+  {
+    "id": "0da4e6964e69407188e88161e3e192b8",
+    "site": "github",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:06:55.784167+00:00",
+    "finished": "2026-12-28T21:06:58.528402+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://github.com/webdriverio/webdriverio",
+        "name": "webdriverio/webdriverio"
+      },
+      {
+        "url": "https://github.com/hyperbrowserai/HyperAgent",
+        "name": "hyperbrowserai/HyperAgent"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "web automation language:TypeScript",
+    "verified": true
+  },
+  {
+    "id": "d5f8e749ed4d4fc09006cd88aaa86bcf",
+    "site": "rail",
+    "version": 1,
+    "state": "completed",
+    "error": null,
+    "created": "2026-12-28T21:07:02.602725+00:00",
+    "finished": "2026-12-28T21:07:06.020281+00:00",
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en",
+        "name": "22436 - VANDE BHARAT EX"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "query": "22436",
+    "verified": true
+  }
+]
