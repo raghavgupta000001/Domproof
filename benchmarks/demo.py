@@ -9,17 +9,16 @@ from pathlib import Path
 import imageio_ffmpeg
 from playwright.sync_api import expect, sync_playwright
 
-OUT = Path(".domproof/demo")
+from domproof import rail
+
+OUT = Path(".domproof/live-demo")
 SIZE = {"width": 1440, "height": 810}
 SCENES = [
-    ("LIVE   /   PYPI", "Look up FastAPI on PyPI and verify its current version."),
-    ("REPLAY   /   PYPI", "Change the package to redis. The same workflow reads fresh data."),
-    ("REPAIR   /   LAB", "A known alias passes a second search. Review the change and save v2."),
-    ("SAFE STOP   /   LAB", "The search leads to user results. Domproof rejects the destination."),
-    (
-        "APPROVAL   /   SIMULATION",
-        "Approve the exact room and time. The local ledger returns one receipt.",
-    ),
+    ("TRAIN LOOKUP", "Identify train 12002 on Indian Railways without signing in."),
+    ("SOURCE CHECK", "Compare the exact number and name on the railway website."),
+    ("CHANGED INPUT", "Ask for train 12951 in plain English and check the new result."),
+    ("PYPI", "Look up the published version of the requests package."),
+    ("GITHUB", "Search public Python repositories for railway timetables."),
 ]
 
 
@@ -34,8 +33,9 @@ def capture(url):
             )
             p = ctx.new_page()
             p.set_default_timeout(30000)
-            p.goto(url)
-            p.get_by_text("API connected").wait_for()
+            if i != 1:
+                p.goto(url)
+                p.get_by_text("API connected").wait_for()
 
             def wait(ms=700, p=p):
                 p.wait_for_timeout(ms)
@@ -49,44 +49,70 @@ def capture(url):
             def status(name, p=p):
                 expect(p.locator("dialog .badge")).to_have_text(name, timeout=45000)
 
-            wait()
-            if i in (2, 3):
-                click("Workflows")
-                wait()
-                click("Selector repair", False)
-                if i == 3:
-                    p.locator("select[name=case]").select_option("wrong")
+            if i == 1:
+
+                def guard(route):
+                    req = route.request
+                    if (
+                        req.method == "GET"
+                        and req.url.startswith(rail.ORIGIN + "/")
+                        and req.resource_type
+                        in {"document", "stylesheet", "script", "xhr", "fetch"}
+                    ):
+                        return route.continue_()
+                    return route.abort()
+
+                p.route("**/*", guard)
+                p.goto(rail.URL, wait_until="domcontentloaded")
+                field = p.get_by_placeholder(rail.LABEL, exact=True)
+                wait(850)
+                field.fill("12002")
+                field.press("ArrowRight")
+                label = results[0]["result"][0]["name"]
+                p.locator("ul.ui-autocomplete:visible li").get_by_text(label, exact=True).wait_for()
+                wait(3000)
+                p.screenshot(path=OUT / "source.png")
+                results.append({"source": p.url, "confirmed": label})
             else:
-                click("PyPI package" if i < 2 else "Room booking", False)
-                if i == 1:
+                wait()
+                if i == 2:
+                    p.get_by_label("Natural language request").press_sequentially(
+                        "Find train 12951", delay=90
+                    )
+                    click("Run")
+                else:
+                    click(
+                        {0: "Indian Railways", 3: "PyPI package", 4: "GitHub repositories"}[i],
+                        False,
+                    )
                     field = p.locator("input[name=query]")
                     field.fill("")
-                    field.press_sequentially("redis", delay=140)
-            wait(1150)
-            click("Start run")
-            if i == 4:
-                status("Needs approval")
-                wait(1700)
-                click("Approve booking")
-            status("Failed" if i == 3 else "Completed")
-            if i == 2:
-                wait(1500)
-                click("Save as v2")
-                p.get_by_text("Newer workflow version available").wait_for()
-            if i == 3:
-                p.get_by_text("WRONG_DESTINATION").wait_for()
-            if i == 4:
-                p.get_by_text("Receipt DP-").wait_for()
-            wait(2300)
-            run = p.request.get(url + "/api/runs").json()[0]
-            results.append(
-                {
-                    k: run[k]
-                    for k in ("site", "version", "state", "error", "cloud_calls", "calls", "patch")
-                }
-            )
-            if i < 2:
-                results[-1]["package"] = run["result"][0]["name"]
+                    field.press_sequentially(
+                        {0: "12002", 3: "requests", 4: "railway timetable language:Python"}[i],
+                        delay=55,
+                    )
+                    if i == 4:
+                        p.locator("select[name=limit]").select_option("2")
+                    wait(950)
+                    click("Start run")
+                status("Completed")
+                wait(2400)
+                run = p.request.get(url + "/api/runs").json()[0]
+                assert run["result"] and run["site"] in {"rail", "github", "pypi"}
+                results.append(
+                    {
+                        k: run[k]
+                        for k in (
+                            "site",
+                            "version",
+                            "created",
+                            "id",
+                            "state",
+                            "result",
+                            "cloud_calls",
+                        )
+                    }
+                )
             print(results[-1], flush=True)
             state = ctx.storage_state()
             video = p.video

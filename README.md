@@ -1,14 +1,12 @@
 # Domproof
 
-**v1.0 · Verified browser workflows**
+**Live browser workflows · Indian Railways, PyPI, GitHub and Wikipedia**
 
-[Watch the 60-second demo](docs/stage4/demo.mp4) · [Benchmark and raw data](docs/stage4/README.md) · [Release notes](docs/stage4/RELEASE.md) · [Architecture](docs/stage4/ADR.md) · [Rollback](docs/stage4/OPERATIONS.md)
+[Watch the live demo](docs/live/demo.mp4) · [Website results](docs/live/README.md) · [Raw run records](docs/live/results.json) · [Open the dashboard](http://127.0.0.1:8097)
 
-Domproof records a constrained browser task, replays it with new inputs and checks the result before accepting a repair. Try a public PyPI lookup or rehearse a simulated booking with approval in the dashboard.
+Domproof records a constrained browser task, replays it with new inputs and checks the result. Try **Find train 12951** in the command bar. The railway workflow identifies a train using the public Indian Railways enquiry form. It does not book tickets or report seat availability.
 
-[Open dashboard](http://127.0.0.1:8097) · [API documentation](http://127.0.0.1:8097/docs) · [Scheduling, MCP and Stage 3 results](docs/stage3/README.md) · [Pilot guide](docs/stage2/PILOT.md) · [Roadmap](ROADMAP.md)
-
-![Domproof dashboard showing real activity from the browser smoke test](docs/stage2/dashboard.png)
+![Domproof identifying a train from the Indian Railways enquiry form](docs/live/train.png)
 
 ## Launch
 
@@ -22,31 +20,27 @@ Open **http://127.0.0.1:8097** once the API is ready. The Linux override lets th
 
 To stop this workspace while retaining data, use `docker compose -f compose.yaml -f compose.linux.yaml down`. The default database, queue and API ports are 55438, 55439 and 8097. Set `DOMPROOF_DB_PORT`, `DOMPROOF_REDIS_PORT` and `DOMPROOF_PORT` before startup to change the host bindings. The local CLI and smoke tests assume the defaults unless configured separately.
 
-## Release results
+## Live results
 
-The initial synthetic booking benchmark completed **38/46** solvable tasks with local model repair. After adding a fallback for a unique preview action, the combined strategy completed **46/46** in regression testing. Both fixed approaches completed **34/46**. All three methods respected the 14 required stops and holds. See the [full comparison](docs/stage4/README.md) for which recoveries came from the model and which depended on the simulator. No user study was conducted.
+Seven of eight public lookups verified on 29 December 2026 IST. Wikipedia returned HTTP 429. A separate IRCTC connection attempt failed before the search page opened. See the [website-by-website evidence](docs/live/README.md) and [run history](docs/live/runs.png).
 
 ## Workload controls
 
-- **Schedules** supports one-time and recurring reads. You can cancel future runs or stop individual jobs from their details.
-- **Workflows → Connect MCP client** issues a revocable, 24-hour token. The human dashboard retains booking approval.
-- **Repair experiments** recovered two additional synthetic cases with local Qwen and short captions. Gemini and local vision adapters are opt-in and have only been tested with simulated provider responses.
-- **Scaling** was exercised on a disposable k3s cluster. All 18 test searches completed through worker recycling and a cancelled job remained cancelled.
+- **Schedules** supports one-time and recurring reads, with cancellation and per-workspace throttling.
+- **Workflows → Connect MCP client** issues a revocable, 24-hour token. Approval remains in the dashboard.
+- **Overview** counts live website runs from this workspace's latest 100 submissions. Development fixtures remain separate under Workflows and Runs.
+- **Deployment** supports a local Compose stack and an optional [Helm chart](deploy/worker).
 
-See the [setup, limitations and measured results](docs/stage3/README.md) or the [updated résumé entry](docs/resume-entry.tex).
+[API documentation](http://127.0.0.1:8097/docs) · [Architecture](docs/stage4/ADR.md) · [Rollback](docs/stage4/OPERATIONS.md) · [Résumé entry](docs/resume-entry.tex)
 
 ## Try these workflows
 
-| Workflow | Example | Verified behavior |
+| Workflow | Example | What it checks |
 |---|---|---|
-| GitHub repositories | Find three Python repos about task queues | [Qwen extracted the query and GitHub returned three fresh results](docs/stage2/command.json). The typed form skips inference. |
-| PyPI package | Look up redis on PyPI | The [first lookup](docs/stage2/pypi.json) and [changed package](docs/stage2/redis-package.json) returned package names, versions and verified project links. |
-| Wikipedia search | Search Wikipedia for London | Experimental. The live site returned HTTP 429 during testing. The runner stops on rate limits. |
-| Selector repair | Choose the renamed field in Workflows | Try an alias without a model, inspect the change and save a verified version. Restore earlier versions from workflow history. |
-| Room booking | Atlas Hall, 12 seats | [Review or deny](docs/stage2/approval.png) a simulated request. An approved mock write has a unique receipt. |
-| My timetable | Open from Workflows | A separate offline browser context reads a synthetic schedule for this workspace. No real student portal is connected. |
-
-The overview shows the latest 100 runs for this session. The success rate counts completed, failed and review-required outcomes. Median wall time runs from first start to completion and includes approval waits. Local model tokens come from Ollama. The dashboard never invokes a paid cloud model, so displayed cloud spend is zero. Local compute is excluded.
+| Indian Railways | Find train 12951 | One visible result matching the exact five-digit train number |
+| GitHub repositories | Find three Python repos about task queues | Search destination, scope and repository links |
+| PyPI package | Look up requests on PyPI | Package name, version and canonical project page |
+| Wikipedia search | Search Wikipedia for Indian Railways | Experimental. The latest live request was rate-limited. |
 
 ## Durability and limits
 
@@ -57,17 +51,9 @@ The overview shows the latest 100 runs for this session. The success rate counts
 - Approval is single-use, expires in ten minutes and is bound to the original owner, workflow version and exact preview. A separate receipt transaction allows reconciliation after interruption. The guarantee applies only to the controlled local ledger.
 - The dashboard is served from the API image. To rebuild locally outside Docker, run `cd frontend && npm ci && npm run build`. Run the API and worker from the project root using `python -m uvicorn domproof.api:app --port 8097` and `python -m domproof.worker` in separate terminals with the virtual environment active and only the database and Redis containers running.
 
-## Service checks
+## Live checks
 
-Run these after Python setup. The browser walkthrough uses Chrome and contacts PyPI. The benchmark uses simulated pages, a fresh workspace and no paid API.
-
-```bash
-DOMPROOF_TEST_DB=1 python -m pytest -q
-python tests/check_dashboard.py
-python benchmarks/smoke.py --rounds 1 --output smoke-report.json
-```
-
-The [nine-case report](docs/stage2/smoke.json) counts correct refusals as passing checks. Its timings include queueing and polling. A [fresh Compose installation](docs/stage2/clean-smoke.json) also passed the nine checks. The [worker restart trace](docs/stage2/recovery.json) shows a run that completed on its second attempt. Tests also cover conflicting submissions, stale leases, lost acknowledgement after the mock receipt, cross-session reads, cancellation by denial and expired approvals. The [v1.0 suite](docs/stage4/README.md) adds fault injection and ledger checks.
+After Python setup and full Compose startup, run `python -m benchmarks.live`. It uses Chrome and the running service. Check `.domproof/live-results/results.json` for successes and failures. For the recorded observations and verification rules, see [the live report](docs/live/README.md).
 
 ## Command line
 
@@ -102,6 +88,16 @@ domproof replay 'databases language:Rust' --limit 2
 For Playwright's bundled browser, install Chromium with `python -m playwright install chromium` and set `export DOMPROOF_BROWSER=chromium`. The default database is a local development instance on 127.0.0.1 port 55438. Set `DOMPROOF_DB_PASSWORD` before first initialization to override the development password, or set `DOMPROOF_DATABASE_URL` to use a separate database. Stop this Compose service with `docker compose stop db`. The named volume retains workflows.
 
 For natural language, discovery or model-assisted repairs, start local Ollama with `qwen2.5:3b` available at 127.0.0.1 port 11434. Set `DOMPROOF_MODEL` to select another installed local model. Typed replay and deterministic tests work without Ollama.
+
+## Railway CLI
+
+The first command records a lookup and checks it with a second number. The remaining commands use that saved version.
+
+```bash
+domproof teach 12002 --site rail
+domproof replay 12951 --site rail
+domproof ask 'Find train 22436'
+```
 
 ## How it works
 
@@ -156,10 +152,8 @@ The default test suite uses real browser contexts with offline pages. Database t
 | Check | Evidence from the development run |
 |---|---|
 | Live GitHub | [Teaching run](docs/stage1/teach.json), [plain-English search](docs/stage1/ask.json), [six replays](docs/stage1/replays.json) |
-| Routing | 10/10 valid requests extracted correctly, 5/5 incomplete and 5/5 unsupported requests stopped. This measures the combined rules and local model on a small fixed set. |
-| Local discovery | [Qwen chose and executed a checked plan](docs/stage1/local-discovery.json). Invalid ordering is covered by a regression test. |
-| Verified repair | [Accepted change](docs/stage1/repair.json), [model-free replay](docs/stage1/repaired-replay.json), [version history and rollback](docs/stage1/history.json) |
-| Release benchmark | [60 scenario seeds](benchmarks/holdout.json) and [scored regression results](docs/stage4/score.json). |
+| Indian Railways | [Train lookup and changed inputs](docs/live/README.md) |
+| Live dashboard | [Search results and failures](docs/live/runs.png) |
 
 ## Boundaries
 
