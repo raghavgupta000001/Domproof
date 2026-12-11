@@ -256,6 +256,15 @@ async def generate(parts, reserve):
 
 
 async def route_request(prompt: str, site="github"):
+    train = re.fullmatch(
+        r"(?:(?:look up|find|identify|show) )?(?:indian railways )?train (?:number )?([0-9]{5})",
+        prompt.strip(),
+        re.IGNORECASE,
+    )
+    if train:
+        return "rail", Inputs(query=train[1], limit=1)
+    if site == "rail":
+        raise Stop("FIVE_DIGIT_TRAIN_NUMBER")
     if re.search(r"\bpypi\b", prompt, re.IGNORECASE) or site == "pypi":
         match = re.fullmatch(
             r"(?:find|show|look up|get) (?:the )?(?:pypi (?:package )?([\w.-]+)|([\w.-]+) on pypi)",
@@ -288,6 +297,7 @@ def intent_site(text: str):
         name
         for name, pattern in {
             "github": r"\b(?:github|repos?|repositories|repository|projects?)\b",
+            "rail": r"^\s*(?:(?:look up|find|identify|show) )?(?:indian railways )?train (?:number )?[0-9]{5}\s*$",
             "wikipedia": r"\bwikipedia\b",
             "pypi": r"\bpypi\b",
         }.items()
