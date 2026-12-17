@@ -1,0 +1,45 @@
+name: Publish Domproof images
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the release version
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          [[ "v$version" == "$GITHUB_REF_NAME" ]]
+      - name: Build and test the release images
+        run: bash .github/check-images.sh
+      - name: Push the tested images to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for service in api worker; do
+            repo="ghcr.io/${GITHUB_REPOSITORY,,}-$service"
+            for tag in "${GITHUB_REF_NAME#v}" "sha-$GITHUB_SHA"; do
+              docker tag "domproof-tested-$service:local" "$repo:$tag"
+              docker push "$repo:$tag"
+            done
+          done
