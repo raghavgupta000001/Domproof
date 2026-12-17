@@ -144,7 +144,8 @@ async def execute(args, db):
         "diff": diff,
         "patch_saved": approved is not None,
         "cloud_calls": int(result.method == "gemini"),
-        "local_calls": int(command == "ask" and site in {"lab","github"}) + int(result.method == "local"),
+        "local_calls": int(command == "ask" and site in {"lab", "github"})
+        + int(result.method == "local"),
         "steps": [{"op": e.op, "ms": e.elapsed_ms} for e in result.trace],
         "results": result.results,
     }
