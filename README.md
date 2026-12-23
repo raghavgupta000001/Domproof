@@ -158,3 +158,13 @@ The default test suite uses real browser contexts with offline pages. Database t
 ## Boundaries
 
 Use public, non-sensitive search terms. GitHub sees the search string. Terminal output, shell history and optional recordings can contain the query. The local run log in `.domproof/runs.jsonl` omits raw prompts, results and page data. Input filters reject common credential patterns but cannot detect every secret. Browser sessions are temporary. External websites are read-only. Only the local simulation can issue a receipt. Arbitrary site discovery and personal account login are outside this release.
+
+## GitHub Actions
+
+[Checks](.github/workflows/ci.yml) run on pull requests, pushes to main and manual dispatch. They check Python formatting, run the browser and database tests with PostgreSQL and Redis, verify the dashboard build, then exercise the API and worker images together. The automated checks use local fixtures and require no model credentials. Live website checks stay opt-in.
+
+Run the image check locally with `bash .github/check-images.sh`. Docker Compose uses a temporary project and host ports 58197, 58438 and 58439. It removes its containers and test database when finished.
+
+[Delivery](.github/workflows/release.yml) runs on a new three-part version tag like `v1.0.0`. The tag must match the package version in `pyproject.toml`. After the checks pass, the release job builds and tests both images before pushing those same images to GitHub Container Registry. The repository must allow Actions to write packages. The built-in GitHub token supplies registry access.
+
+The image names are `ghcr.io/owner/repository-api` and `ghcr.io/owner/repository-worker`, each tagged with the package version and full commit SHA prefixed by `sha-`. Deployment to a running host remains a separate operation. See [the rollback guide](docs/stage4/OPERATIONS.md) before upgrading a stack.
