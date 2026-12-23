@@ -1,0 +1,79 @@
+name: Domproof checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DOMPROOF_BROWSER: chromium
+      DOMPROOF_TEST_DB: "1"
+      COMPOSE_PROJECT_NAME: domproof_tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements-stage3.txt
+      - name: Install the project and Chromium
+        run: |
+          python -m pip install -e '.[dev]' -r requirements-stage3.txt
+          python -m playwright install --with-deps chromium --no-shell
+      - name: Check Python and Compose files
+        run: |
+          ruff check domproof benchmarks tests
+          ruff format --check domproof benchmarks tests
+          docker compose config -q
+          docker compose -f compose.yaml -f compose.linux.yaml config -q
+      - name: Run the browser and database tests
+        run: |
+          docker compose up -d --wait db queue
+          python -m pytest -q
+      - name: Remove the test stack
+        if: always()
+        run: docker compose down -v
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Check the dashboard and build it
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm exec -- prettier --check src
+          npm run build
+
+  smoke:
+    if: github.ref_type != 'tag'
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check both images together
+        run: bash .github/check-images.sh
