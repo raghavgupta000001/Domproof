@@ -1,0 +1,62 @@
+{
+  "id": "57fcba56e8054c9c85c5d7f38e986711",
+  "site": "github",
+  "version": 1,
+  "state": "failed",
+  "error": "CLOUD_UNAVAILABLE_OR_INVALID",
+  "created": "2026-12-29T00:55:55.014766+00:00",
+  "finished": "2026-12-29T00:56:30.183258+00:00",
+  "attempt": 1,
+  "result": null,
+  "calls": 0,
+  "cloud_calls": 1,
+  "cloud_usage": {
+    "model": "gemini-helium",
+    "elapsed_ms": 30408
+  },
+  "cloud_reserved_usd": 0.02,
+  "cloud_cost_usd": null,
+  "patch": null,
+  "request": {
+    "case": "clean",
+    "site": "github",
+    "cloud": "confirm",
+    "limit": 2,
+    "query": "playwright language:Python",
+    "repair": true,
+    "booking": null,
+    "natural": false
+  },
+  "events": [
+    {
+      "seq": 558,
+      "name": "queued",
+      "ms": null,
+      "created": "2026-12-29T00:55:55.014766+00:00"
+    },
+    {
+      "seq": 559,
+      "name": "started",
+      "ms": null,
+      "created": "2026-12-29T00:55:55.334926+00:00"
+    },
+    {
+      "seq": 560,
+      "name": "open",
+      "ms": 1940,
+      "created": "2026-12-29T00:55:59.172810+00:00"
+    },
+    {
+      "seq": 561,
+      "name": "cloud_reserved",
+      "ms": null,
+      "created": "2026-12-29T00:55:59.351819+00:00"
+    },
+    {
+      "seq": 562,
+      "name": "failed",
+      "ms": null,
+      "created": "2026-12-29T00:56:30.183258+00:00"
+    }
+  ]
+}

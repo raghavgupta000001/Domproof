@@ -10,6 +10,8 @@ cleanup() {
 trap cleanup EXIT
 
 docker compose up --build --wait --wait-timeout 120 -d
+curl -fsS "http://127.0.0.1:$DOMPROOF_PORT/tour/" | grep -q 'Run it again'
+curl -fsS "http://127.0.0.1:$DOMPROOF_PORT/tour/domproof-recorder.zip" -o /dev/null
 # Use the API image's own httpx installation and the in-container loopback address.
 docker compose exec -T api python - --url http://127.0.0.1:8000 --output /tmp/smoke.json < benchmarks/smoke.py
 for service in api worker; do

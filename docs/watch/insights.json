@@ -1,0 +1,36 @@
+{
+  "days": 14,
+  "sites": [
+    {
+      "site": "jobs",
+      "runs": 1,
+      "completed": 1,
+      "failed": 0,
+      "active": 0,
+      "without_ai": 1,
+      "repairs": 0,
+      "local_calls": 0,
+      "cloud_calls": 0,
+      "local_tokens": 0,
+      "reserved_usd": 0.0,
+      "queue_p95_seconds": 0.302426,
+      "p95_seconds": 2.997365
+    },
+    {
+      "site": "pypi",
+      "runs": 2,
+      "completed": 2,
+      "failed": 0,
+      "active": 0,
+      "without_ai": 2,
+      "repairs": 0,
+      "local_calls": 0,
+      "cloud_calls": 0,
+      "local_tokens": 0,
+      "reserved_usd": 0.0,
+      "queue_p95_seconds": 0.254058,
+      "p95_seconds": 1.596217
+    }
+  ],
+  "changes": []
+}

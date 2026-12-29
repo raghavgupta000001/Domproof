@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Domproof · Browser workflows you can inspect</title>
+    <meta
+      name="description"
+      content="Record a public lookup, replay it on a schedule and review what changed. Explore recorded runs from Python.org and PyPI."
+    />
+    <link rel="stylesheet" href="tour.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#top"
+        ><svg
+          width="30"
+          height="30"
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+        >
+          <path stroke="#108867" d="M9 4H3v24h6M23 4h6v24h-6" />
+          <path d="M9 16l5 5 9-10" /></svg
+        >Domproof</a
+      >
+      <nav>
+        <a href="#architecture">Architecture</a><a href="#demo">Demo</a
+        ><a href="https://github.com/raghavgupta000001/Domproof">GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div>
+          <small class="kicker">Browser automation · Local first</small>
+          <h1>Run it again.<br /><em>See what changed.</em></h1>
+          <p>
+            Save a public lookup and let Domproof repeat it. Track new job
+            listings, spot package updates and review suggested repairs when a
+            page changes.
+          </p>
+          <div class="actions">
+            <a class="solid" href="#install">Get the recorder ↓</a
+            ><a class="secondary" href="#demo">▷ &nbsp;Watch demo</a>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="console">
+            <div class="bar">
+              <b>Run inspector</b><span>Recorded · 29 Dec 2026</span>
+            </div>
+            <div id="runs" aria-label="Choose a recorded run"></div>
+            <div id="detail" aria-live="polite"></div>
+            <a class="raw" href="runs.json">View raw run records ↗</a>
+          </div>
+        </div>
+      </section>
+      <section id="architecture">
+        <small class="kicker">Under the hood</small>
+        <h2>Follow one lookup</h2>
+        <div class="pipeline" aria-label="Explore the workflow">
+          <button aria-pressed="true">01 &nbsp; Capture</button>
+          <button aria-pressed="false">02 &nbsp; Queue</button>
+          <button aria-pressed="false">03 &nbsp; Replay</button>
+          <button aria-pressed="false">04 &nbsp; Verify</button>
+        </div>
+        <p id="explain" aria-live="polite"></p>
+      </section>
+      <section id="demo">
+        <div>
+          <small class="kicker">One minute walkthrough</small>
+          <h2>Watch a real run</h2>
+          <p>
+            See the dashboard look up public information and check the result.
+            The recorded sessions use read-only workflows.
+          </p>
+          <p>
+            In a separate check, the job search and two package lookups
+            completed without model calls. The sites kept their layouts, so
+            those three runs didn't exercise repair.
+          </p>
+          <a href="insights.png">Open the Insights screenshot ↗</a>
+        </div>
+        <video
+          controls
+          preload="none"
+          poster="jobs.png"
+          playsinline
+          aria-label="Recorded Domproof public website lookups"
+          src="demo.mp4"
+        ></video>
+      </section>
+      <section id="install">
+        <small class="kicker">Chrome extension</small>
+        <h2>Try a lookup on your machine</h2>
+        <ol>
+          <li>
+            Start the
+            <a href="https://github.com/raghavgupta000001/Domproof#launch"
+              >local Docker stack</a
+            >
+            on port 8097.
+          </li>
+          <li>
+            Download and extract the recorder. In
+            <code>chrome://extensions</code>, enable Developer mode, choose
+            <b>Load unpacked</b> and select the extracted folder.
+          </li>
+          <li>
+            Open the
+            <a href="https://www.python.org/jobs/">Python Job Board</a>. Choose
+            <b>Save and review</b> from Domproof and change the keyword to
+            <code>intern</code>. Review the public input before running it.
+          </li>
+        </ol>
+        <a class="solid" href="domproof-recorder.zip" download
+          >Download recorder ↓</a
+        >
+      </section>
+    </main>
+    <footer>
+      Domproof &nbsp; / &nbsp; Read-only product tour
+      <a href="https://github.com/raghavgupta000001/Domproof"
+        >Source on GitHub ↗</a
+      >
+    </footer>
+    <script src="evidence.js"></script>
+    <script src="tour.js"></script>
+  </body>
+</html>

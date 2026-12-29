@@ -35,8 +35,10 @@ jobs:
           python -m playwright install --with-deps chromium --no-shell
       - name: Check Python and Compose files
         run: |
-          ruff check domproof benchmarks tests
-          ruff format --check domproof benchmarks tests
+          ruff check domproof benchmarks tests deploy/build_tour.py deploy/monitoring
+          ruff format --check domproof benchmarks tests deploy/build_tour.py deploy/monitoring
+          python deploy/monitoring/setup.py
+          docker compose -f compose.yaml -f compose.monitor.yaml config -q
           docker compose config -q
           docker compose -f compose.yaml -f compose.linux.yaml config -q
       - name: Run the browser and database tests
@@ -65,6 +67,12 @@ jobs:
           npm ci --no-audit --no-fund
           npm exec -- prettier --check src
           npm run build
+      - name: Check the recorder and package the product tour
+        run: |
+          node --test tests/extension.test.mjs
+          frontend/node_modules/.bin/prettier --check extension website tests/extension.test.mjs
+          python3 deploy/build_tour.py
+          unzip -t frontend/dist/tour/domproof-recorder.zip
 
   smoke:
     if: github.ref_type != 'tag'

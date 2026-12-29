@@ -1,0 +1,98 @@
+body {
+  margin: 0;
+  width: 345px;
+  font: 14px/1.45 system-ui;
+  color: #142334;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #111f2b;
+  color: white;
+  padding: 16px 20px;
+  font-weight: 600;
+  font-size: 17px;
+}
+header b {
+  border: 2px solid #88e6c7;
+  border-radius: 5px;
+  padding: 0 4px;
+  color: #88e6c7;
+  font-size: 14px;
+}
+header span {
+  margin-left: auto;
+  font-weight: 400;
+  color: #98dad0;
+  font-size: 12px;
+}
+main {
+  padding: 18px 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+h2 {
+  margin: 20px 0 6px;
+  font-size: 13px;
+}
+p,
+footer {
+  color: #55677b;
+  margin: 6px 0 14px;
+  overflow-wrap: anywhere;
+}
+footer {
+  margin: 18px 0 0;
+  font-size: 11px;
+  border-top: 1px solid #e1eaed;
+  padding-top: 12px;
+}
+#preview {
+  padding: 10px;
+  background: #ebf7f2;
+  border-radius: 8px;
+  color: #076854;
+  margin-bottom: 12px;
+}
+#preview p {
+  margin: 3px 0 0;
+}
+button {
+  padding: 9px 10px;
+  border: 1px solid #d1dae0;
+  background: white;
+  color: #16403b;
+  font: 600 13px system-ui;
+  border-radius: 7px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+button:hover {
+  background: #eef6f4;
+}
+.primary {
+  background: #087763;
+  color: white;
+  border-color: #087763;
+}
+.primary:hover {
+  background: #00594b;
+}
+#controls,
+.row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.row button:first-child,
+#controls button:first-child {
+  flex: 1;
+}
+.row button:first-child {
+  text-align: left;
+  font-weight: 500;
+}

@@ -1,0 +1,115 @@
+{
+  "id": "51ea5e8c94df4f9382f4bbe5ac6129d3",
+  "site": "github",
+  "version": 1,
+  "state": "completed",
+  "error": null,
+  "created": "2026-12-29T00:57:35.431896+00:00",
+  "finished": "2026-12-29T00:58:30.109727+00:00",
+  "attempt": 1,
+  "result": [
+    {
+      "url": "https://github.com/oss-invisible/playwright",
+      "name": "oss-invisible/playwright"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright-python",
+      "name": "microsoft/playwright-python"
+    }
+  ],
+  "calls": 0,
+  "cloud_calls": 1,
+  "cloud_usage": {
+    "model": "gemini-helium",
+    "elapsed_ms": 49642,
+    "http_status": 200,
+    "totalTokenCount": 159,
+    "promptTokenCount": 153,
+    "candidatesTokenCount": 6
+  },
+  "cloud_reserved_usd": 0.02,
+  "cloud_cost_usd": null,
+  "patch": null,
+  "request": {
+    "case": "clean",
+    "site": "github",
+    "cloud": "confirm",
+    "limit": 2,
+    "query": "playwright language:Python",
+    "repair": true,
+    "booking": null,
+    "natural": false
+  },
+  "events": [
+    {
+      "seq": 563,
+      "name": "queued",
+      "ms": null,
+      "created": "2026-12-29T00:57:35.431896+00:00"
+    },
+    {
+      "seq": 564,
+      "name": "started",
+      "ms": null,
+      "created": "2026-12-29T00:57:35.483147+00:00"
+    },
+    {
+      "seq": 565,
+      "name": "open",
+      "ms": 1583,
+      "created": "2026-12-29T00:57:38.949624+00:00"
+    },
+    {
+      "seq": 566,
+      "name": "cloud_reserved",
+      "ms": null,
+      "created": "2026-12-29T00:57:39.158835+00:00"
+    },
+    {
+      "seq": 567,
+      "name": "click",
+      "ms": 49918,
+      "created": "2026-12-29T00:58:28.894971+00:00"
+    },
+    {
+      "seq": 568,
+      "name": "fill",
+      "ms": 36,
+      "created": "2026-12-29T00:58:28.949396+00:00"
+    },
+    {
+      "seq": 569,
+      "name": "enter",
+      "ms": 766,
+      "created": "2026-12-29T00:58:29.739628+00:00"
+    },
+    {
+      "seq": 570,
+      "name": "verify",
+      "ms": 119,
+      "created": "2026-12-29T00:58:29.879956+00:00"
+    },
+    {
+      "seq": 571,
+      "name": "extract",
+      "ms": 118,
+      "created": "2026-12-29T00:58:30.019001+00:00"
+    },
+    {
+      "seq": 572,
+      "name": "gemini_confirmed_field",
+      "ms": 49642,
+      "created": "2026-12-29T00:58:30.082629+00:00"
+    },
+    {
+      "seq": 573,
+      "name": "completed",
+      "ms": null,
+      "created": "2026-12-29T00:58:30.109727+00:00"
+    }
+  ],
+  "checked_via_github_api": [
+    "oss-invisible/playwright",
+    "microsoft/playwright-python"
+  ]
+}

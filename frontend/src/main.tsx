@@ -8,6 +8,8 @@ import {
 import { createRoot } from "react-dom/client";
 import {
   Sparkles,
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
   Activity,
   ArrowRight,
   ArrowUpRight,
@@ -68,6 +70,13 @@ const sites = {
     kind: "Live",
     default: "12002",
   },
+  jobs: {
+    name: "Python Job Board",
+    desc: "Search titles on Python.org’s first jobs page. Use latest for all titles.",
+    icon: BriefcaseBusiness,
+    kind: "Live",
+    default: "intern",
+  },
   booking: {
     name: "Room booking",
     desc: "Review a reservation before submitting it.",
@@ -118,8 +127,20 @@ type Run = {
   calls: number;
   tokens: number;
   cloud_calls: number;
-  cloud_cost_usd: number;
-  request: { query: string; booking?: Booking; case: string };
+  cloud_reserved_usd: number;
+  cloud_usage?: {
+    model: string;
+    elapsed_ms: number;
+    totalTokenCount?: number;
+    http_status?: number;
+  };
+  request: {
+    query: string;
+    natural: boolean;
+    limit: number;
+    booking?: Booking;
+    case: string;
+  };
   patch?: { from: string; to: string; method: string };
   result?: { name: string; url?: string }[];
   error?: string;
@@ -140,7 +161,7 @@ const labels: Record<string, string> = {
 };
 const reasons: Record<string, string> = {
   UNSUPPORTED_REQUEST:
-    "Only public lookups are supported. Try “Look up fastapi on PyPI”.",
+    "Try a public lookup such as “Find Python jobs for intern”.",
   NEED_TOPIC: "Include the topic you want to search for.",
   CLARIFY_REQUEST: "Specify one search topic and the number of results.",
   INVALID_PACKAGE: "Use the package name only, for example fastapi.",
@@ -149,7 +170,8 @@ const reasons: Record<string, string> = {
   HTTP_503: "The site is temporarily unavailable.",
   WRONG_DESTINATION:
     "The control opened the wrong result type. No change was saved.",
-  SELECTOR_DRIFT: "Search field changed. Try local repair.",
+  SELECTOR_DRIFT:
+    "The expected control changed. Review the page and retry with repair enabled.",
   AMBIGUOUS_CONTROL:
     "Multiple fields matched. The runner stopped before choosing.",
   ACCESS_CHALLENGE: "The page needs a manual check. The browser stopped.",
@@ -161,11 +183,24 @@ const reasons: Record<string, string> = {
     "The railway site did not return a unique match for that number.",
   TRAIN_SUGGESTIONS_UNAVAILABLE:
     "The railway site did not return suggestions in time.",
+  BUDGET_EXHAUSTED: "The worker has used its configured reservation budget.",
+  CONFIGURE_GEMINI_KEY_AND_MODEL:
+    "The worker has no configured Gemini fallback. Retry with cloud assistance disabled.",
+  FIELD_CONFIRMATION_UNAVAILABLE: "No known field was available to confirm.",
+  FIELD_DISAGREEMENT:
+    "Gemini did not confirm the expected field. The run stopped.",
+  CLOUD_TIMEOUT:
+    "Gemini did not respond in time. The call was reserved and the run stopped.",
+  CLOUD_INCOMPLETE_RESPONSE:
+    "Gemini returned an incomplete response. No change was saved.",
+  CLOUD_UNAVAILABLE_OR_INVALID:
+    "The provider did not return a usable suggestion. No change was saved.",
   TIMEOUT: "The page did not finish loading in time.",
 };
 const pages = {
   Overview: LayoutGrid,
   Runs: History,
+  Insights: ChartNoAxesCombined,
   Schedules: Clock3,
   Workflows: Workflow,
   Approvals: ClipboardCheck,
@@ -329,6 +364,7 @@ function PairClient({ close }: { close: () => void }) {
 }
 
 function Composer({
+  draft,
   initial,
   close,
   done,
@@ -336,12 +372,14 @@ function Composer({
   recurring,
 }: {
   recurring: boolean;
+  draft?: Draft;
   schedule: () => void;
   initial: Site;
   close: () => void;
   done: (id: string) => void;
 }) {
-  const [later, setLater] = useState(recurring),
+  const [repair, setRepair] = useState(false),
+    [later, setLater] = useState(recurring),
     [site, set] = useState(initial),
     [busy, lock] = useState(false),
     [error, warn] = useState(""),
@@ -358,6 +396,7 @@ function Composer({
       limit: Number(f.limit || 1),
       case: f.case || "clean",
       repair: !!f.repair,
+      cloud: f.cloud === "confirm" ? "confirm" : f.cloud === "fallback",
       booking: f.room
         ? { room: f.room, date: f.date, time: f.time, seats: Number(f.seats) }
         : null,
@@ -385,15 +424,25 @@ function Composer({
   }
   return (
     <Overlay close={close}>
-      <h2>New run</h2>
-      <p>Choose a workflow and review its inputs.</p>
+      <h2>{draft ? "Review lookup" : "New run"}</h2>
+      <p>
+        {draft
+          ? "Check the public input before running or scheduling it."
+          : "Choose a workflow and review its inputs."}
+      </p>
       <form
         onSubmit={submit}
         onChange={() => (key.current = crypto.randomUUID())}
       >
         <label>
           Workflow
-          <select value={site} onChange={(e) => set(e.target.value as Site)}>
+          <select
+            value={site}
+            onChange={(e) => {
+              set(e.target.value as Site);
+              setRepair(false);
+            }}
+          >
             {Object.entries(sites).map(([k, v]) => (
               <option value={k} key={k}>
                 {v.name}
@@ -417,20 +466,27 @@ function Composer({
                 ? "Train number"
                 : site === "pypi"
                   ? "Package name"
-                  : "Search query"}
+                  : site === "jobs"
+                    ? "Job title keyword"
+                    : "Search query"}
               <input
                 name="query"
                 pattern={site === "rail" ? "[0-9]{5}" : undefined}
                 required
                 maxLength={120}
-                defaultValue={sites[site].default}
+                defaultValue={
+                  draft?.site === site ? draft.query : sites[site].default
+                }
               />
             </label>
           )}
-          {["github", "wikipedia", "lab"].includes(site) && (
+          {["github", "wikipedia", "lab", "jobs"].includes(site) && (
             <label>
               Maximum results
-              <select name="limit" defaultValue="5">
+              <select
+                name="limit"
+                defaultValue={draft?.site === site ? (draft.limit ?? 5) : 5}
+              >
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n}>{n}</option>
                 ))}
@@ -467,11 +523,36 @@ function Composer({
               <input
                 type="checkbox"
                 name="repair"
+                onChange={(e) => setRepair(e.target.checked)}
                 defaultChecked={
                   site === "lab" && ["rename", "wrong"].includes(scenario)
                 }
               />{" "}
               Allow local AI repair if known labels fail
+            </label>
+          )}
+          {["jobs", "pypi"].includes(site) && (
+            <label className="check">
+              <input type="checkbox" name="repair" defaultChecked />
+              Verify an alternate heading if the page layout changes
+            </label>
+          )}
+          {site === "github" && repair && !later && (
+            <label>
+              Gemini assistance
+              <select name="cloud" defaultValue="off">
+                <option value="off">Off</option>
+                <option value="fallback">
+                  Only if local AI cannot select the field
+                </option>
+                <option value="confirm">
+                  Confirm the known field on this run
+                </option>
+              </select>
+              <small>
+                Up to one paid call using fixed field keywords. Confirmation
+                stops if the field is unknown or Gemini disagrees.
+              </small>
             </label>
           )}
           {site === "booking" && (
@@ -540,7 +621,7 @@ function Composer({
                 </label>
                 <label>
                   Repeat
-                  <select name="every">
+                  <select name="every" defaultValue={draft ? 1440 : 0}>
                     <option value="0">Once</option>
                     <option value="60">Hourly</option>
                     <option value="1440">Every 24 hours</option>
@@ -566,6 +647,7 @@ function Composer({
   );
 }
 function Inspector({
+  replay,
   id,
   close,
   refresh,
@@ -575,6 +657,7 @@ function Inspector({
   close: () => void;
   refresh: () => void;
   versions: Version[];
+  replay: (d: Draft, later: boolean) => void;
 }) {
   const [run, put] = useState<Run>(),
     [steps, update] = useState<Step[]>([]),
@@ -724,6 +807,28 @@ function Inspector({
           Cancel run
         </button>
       )}
+      {sites[r.site].kind === "Live" && !r.request.natural && !active(r) && (
+        <div className="heading">
+          {[false, true].map((later) => (
+            <button
+              key={String(later)}
+              onClick={() =>
+                replay(
+                  {
+                    site: r.site,
+                    query: r.request.query,
+                    limit: r.request.limit,
+                  },
+                  later,
+                )
+              }
+            >
+              {later ? <Clock3 size={15} /> : <RotateCcw size={15} />}
+              {later ? "Schedule lookup" : "Run again"}
+            </button>
+          ))}
+        </div>
+      )}
       {r.error && (
         <div className="error">
           <AlertCircle size={16} />
@@ -738,6 +843,9 @@ function Inspector({
       {r.patch && (
         <div className="bookingbox">
           <h3>Verified selector repair</h3>
+          <small>
+            Method · {r.patch.method} · Checked in a fresh browser context
+          </small>
           <p>
             − {r.patch.from}
             <br />+ {r.patch.to}
@@ -760,7 +868,7 @@ function Inspector({
           {r.result.length === 0 && <p>No results found.</p>}
           {r.result.map((x) =>
             x.url && r.site !== "lab" ? (
-              <a key={x.name} href={x.url} rel="noreferrer" target="_blank">
+              <a key={x.url} href={x.url} rel="noreferrer" target="_blank">
                 {x.name}
                 <ExternalLink size={14} />
               </a>
@@ -782,6 +890,14 @@ function Inspector({
       </section>
       <section>
         <h3>Telemetry</h3>
+        {r.cloud_usage && (
+          <p>
+            {r.cloud_usage.model} ·{" "}
+            {r.cloud_usage.http_status
+              ? "HTTP " + r.cloud_usage.http_status
+              : "No response"}
+          </p>
+        )}
         <div className="tele">
           {[
             ["Duration", seconds(duration(r))],
@@ -789,7 +905,15 @@ function Inspector({
             ["Local calls", r.calls],
             ["Local tokens", r.tokens],
             ["Cloud calls", r.cloud_calls],
-            ["Cloud cost", "$" + r.cloud_cost_usd.toFixed(2)],
+            [
+              "Cloud tokens",
+              r.cloud_usage?.totalTokenCount ?? (r.cloud_calls ? "—" : 0),
+            ],
+            [
+              "Cloud time",
+              r.cloud_usage ? r.cloud_usage.elapsed_ms + " ms" : "—",
+            ],
+            ["Reserved USD", "$" + r.cloud_reserved_usd.toFixed(3)],
           ].map(([k, v]) => (
             <div key={k}>
               {k}
@@ -818,7 +942,7 @@ function Command({ done }: { done: (id: string) => void }) {
       done(r.id);
     } catch {
       warn(
-        "Try “Find train 12951” or a public GitHub, PyPI or Wikipedia lookup.",
+        "Try “Show Python jobs” or a public GitHub, PyPI, train or Wikipedia lookup.",
       );
     } finally {
       lock(false);
@@ -848,7 +972,236 @@ function Command({ done }: { done: (id: string) => void }) {
     </>
   );
 }
+type Draft = { site: Site; query: string; limit?: number };
+function recordedLookup(): Draft | undefined {
+  if (!location.hash.startsWith("#record?")) return;
+  const params = new URLSearchParams(location.hash.slice(8));
+  window.history.replaceState(null, "", location.pathname);
+  const site = params.get("site") as Site,
+    query = params.get("query");
+  if (
+    !["pypi", "github", "jobs", "wikipedia"].includes(site) ||
+    !query ||
+    query.length > 120 ||
+    !/^[\p{L}\p{N} .+#:_\-]+$/u.test(query) ||
+    /password|api.?key|access.?token|cookie|secret|bearer |gh[pousr]_|github_pat_|\bsk-|AKIA[A-Z0-9]{16}/i.test(
+      query,
+    )
+  )
+    return;
+  return { site, query };
+}
+type Observation = {
+  site: Site;
+  runs: number;
+  completed: number;
+  failed: number;
+  active: number;
+  without_ai: number;
+  repairs: number;
+  local_calls: number;
+  cloud_calls: number;
+  queue_p95_seconds: number | null;
+  p95_seconds: number | null;
+};
+type Delta = {
+  id: string;
+  prior_id: string;
+  site: Site;
+  query: string;
+  finished: string;
+  added: { name: string; url: string }[];
+  removed: { name: string; url: string }[];
+};
+type Report = { sites: Observation[]; changes: Delta[] };
+
+function Insights({ inspect }: { inspect: (id: string) => void }) {
+  const [report, setReport] = useState<Report>();
+  const [error, warn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    async function update() {
+      try {
+        const r = await api("insights");
+        if (live) {
+          setReport(r);
+          warn(false);
+        }
+      } catch {
+        if (live) warn(true);
+      }
+    }
+    update();
+    const timer = setInterval(update, 15000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, []);
+  if (!report)
+    return (
+      <p role="status">
+        {error ? "Could not load insights. Retrying…" : "Loading insights…"}
+      </p>
+    );
+  const sum = (
+    field: "runs" | "completed" | "without_ai" | "repairs" | "failed",
+  ) => report.sites.reduce((n, r) => n + r[field], 0);
+  const total = sum("completed") + sum("failed");
+  function p95(value: number | null) {
+    return value === null ? "—" : value.toFixed(2) + "s";
+  }
+  return (
+    <>
+      {error && <p role="alert">Could not refresh. Showing the last report.</p>}
+      <div className="stats">
+        {[
+          {
+            name: "Public runs",
+            value: sum("runs"),
+            icon: Activity,
+            color: "blue",
+          },
+          {
+            name: "Completion",
+            value: total
+              ? Math.round((100 * sum("completed")) / total) + "%"
+              : "—",
+            icon: CheckCircle2,
+            color: "mint",
+          },
+          {
+            name: "Completed without AI",
+            value: sum("without_ai"),
+            icon: Blocks,
+            color: "purple",
+          },
+          {
+            name: "Verified repairs",
+            value: sum("repairs"),
+            icon: ShieldCheck,
+            color: "amber",
+          },
+        ].map((s) => (
+          <div key={s.name}>
+            <span className={"statIcon " + s.color}>
+              <s.icon size={19} />
+            </span>
+            <div>
+              {s.name}
+              <strong>{s.value}</strong>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="table">
+        <div className="tablehead">
+          <h2>Website performance</h2>
+          <small>Past 14 days</small>
+        </div>
+        {report.sites.length ? (
+          <>
+            <div className="performance columns">
+              <span>Website</span>
+              <span>Completed</span>
+              <span>Failed</span>
+              <span>Queue p95</span>
+              <span>Total p95</span>
+              <span>AI calls</span>
+            </div>
+            {report.sites.map((r) => (
+              <div className="performance" key={r.site}>
+                <div className="heading">
+                  <Mark site={r.site} />
+                  <b>{sites[r.site].name}</b>
+                </div>
+                <span data-name="Completed">{r.completed}</span>
+                <span data-name="Failed">{r.failed}</span>
+                <span data-name="Queue p95">{p95(r.queue_p95_seconds)}</span>
+                <span data-name="Total p95">{p95(r.p95_seconds)}</span>
+                <span data-name="AI calls">
+                  {r.local_calls + r.cloud_calls}
+                </span>
+              </div>
+            ))}
+          </>
+        ) : (
+          <div className="empty">
+            <Activity />
+            <b>No public runs yet</b>
+            <p>Run a public lookup to start measuring.</p>
+          </div>
+        )}
+      </div>
+      <p className="caption">
+        Completion counts completed and failed runs. Total time includes queue
+        time for completed runs. Repairs are verified proposals, including those
+        awaiting review.
+      </p>
+      <div className="table">
+        <div className="tablehead">
+          <h2>Result changes</h2>
+          <small>Latest 30</small>
+        </div>
+        {report.changes.map((d) => (
+          <article className="delta" key={d.id}>
+            <div className="heading">
+              <Mark site={d.site} />
+              <div>
+                <b>
+                  {sites[d.site].name} · {d.query}
+                </b>
+                <p>
+                  {day(d.finished)} · {clock(d.finished)}
+                </p>
+              </div>
+            </div>
+            {d.added.map((x) => (
+              <a key={x.url} href={x.url} target="_blank" rel="noreferrer">
+                + {x.name}
+              </a>
+            ))}
+            {d.removed.map((x) => (
+              <span key={x.url}>− {x.name}</span>
+            ))}
+            <div className="heading">
+              <button className="link" onClick={() => inspect(d.prior_id)}>
+                Previous run
+              </button>
+              <button className="link" onClick={() => inspect(d.id)}>
+                Current run <ArrowRight size={13} />
+              </button>
+            </div>
+          </article>
+        ))}
+        {!report.changes.length && (
+          <div className="empty">
+            <Inbox />
+            <b>No changes recorded</b>
+            <p>
+              Schedule the same public lookup to track new results and version
+              changes.
+            </p>
+          </div>
+        )}
+      </div>
+      <p className="caption">
+        Compares successful typed runs with matching inputs and result limits.
+        Failed runs, natural language prompts and changes in order are excluded.
+        A removed result may have moved outside the limit.
+      </p>
+    </>
+  );
+}
+
 function App() {
+  const [draft, setDraft] = useState<Draft | undefined>(recordedLookup);
+  const [scheduleDraft, setScheduleDraft] = useState(false);
+  function clearComposer() {
+    setDraft(undefined);
+    compose(undefined);
+    setScheduleDraft(false);
+  }
   const [page, nav] = useState<Page>("Overview"),
     [schedules, setSchedules] = useState<Schedule[]>([]),
     [pair, setPair] = useState(false),
@@ -884,6 +1237,7 @@ function App() {
       try {
         const u = await api("session");
         setup(u.workspace);
+        if (draft) compose(draft.site);
         await refresh();
         handler = window.setInterval(refresh, 3500);
       } catch {
@@ -984,6 +1338,9 @@ function App() {
           );
         })}
         <div className="sidebottom">
+          <a href="/tour/" className="tour" target="_blank" rel="noreferrer">
+            Product tour <ArrowUpRight size={15} />
+          </a>
           <div className="profile">
             <span>DP</span>
             <div>
@@ -1018,6 +1375,8 @@ function App() {
                       "Start a workflow or inspect its version history.",
                     Schedules:
                       "Manage upcoming and recurring reads. Times are shown in your local time zone.",
+                    Insights:
+                      "Public workflow results and performance over the last 14 days.",
                     Runs: "Search the latest 100 runs and inspect their traces.",
                     Approvals:
                       "Review pending requests before they can be submitted.",
@@ -1110,6 +1469,7 @@ function App() {
               </button>
             </div>
           )}
+          {page === "Insights" && <Insights inspect={inspect} />}
           {page === "Schedules" && (
             <div className="table">
               <div className="tablehead">
@@ -1175,121 +1535,124 @@ function App() {
               )}
             </div>
           )}
-          {page !== "Workflows" && page !== "Schedules" && (
-            <div className="table">
-              <div className="tablehead">
-                <h2>
-                  {overview
-                    ? "Recent runs"
-                    : page === "Approvals"
-                      ? "Awaiting review"
-                      : "Run history"}
-                </h2>
-                {overview ? (
-                  <button className="link" onClick={() => go("Runs")}>
-                    View all <ArrowRight size={15} />
+          {page !== "Workflows" &&
+            page !== "Schedules" &&
+            page !== "Insights" && (
+              <div className="table">
+                <div className="tablehead">
+                  <h2>
+                    {overview
+                      ? "Recent runs"
+                      : page === "Approvals"
+                        ? "Awaiting review"
+                        : "Run history"}
+                  </h2>
+                  {overview ? (
+                    <button className="link" onClick={() => go("Runs")}>
+                      View all <ArrowRight size={15} />
+                    </button>
+                  ) : (
+                    page === "Runs" && (
+                      <div className="filters">
+                        <label>
+                          <Search size={15} />
+                          <input
+                            aria-label="Search runs"
+                            placeholder="Search runs"
+                            value={term}
+                            onChange={(e) => search(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          <ListFilter size={15} />
+                          <select
+                            aria-label="Filter status"
+                            value={filter}
+                            onChange={(e) => select(e.target.value)}
+                          >
+                            <option value="">All statuses</option>
+                            {Object.entries(labels).map(([k, v]) => (
+                              <option key={k} value={k}>
+                                {v}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                    )
+                  )}
+                </div>
+                <div className="row cols">
+                  <span>Workflow</span>
+                  <span>Status</span>
+                  <span>Duration</span>
+                  <span>Created</span>
+                  <span />
+                </div>
+                {list.slice(0, overview ? 6 : 100).map((r) => (
+                  <button
+                    key={r.id}
+                    className="row"
+                    onClick={() => inspect(r.id)}
+                  >
+                    <span className="runName">
+                      <Mark site={r.site} />
+                      <span>
+                        <b>{sites[r.site].name}</b>
+                        <small>{desc(r)}</small>
+                      </span>
+                    </span>
+                    <span>
+                      <Badge s={r.state} />
+                    </span>
+                    <span>{seconds(duration(r))}</span>
+                    <span>
+                      {day(r.created)}, {clock(r.created)}
+                    </span>
+                    <ChevronRight size={16} />
                   </button>
-                ) : (
-                  page === "Runs" && (
-                    <div className="filters">
-                      <label>
-                        <Search size={15} />
-                        <input
-                          aria-label="Search runs"
-                          placeholder="Search runs"
-                          value={term}
-                          onChange={(e) => search(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        <ListFilter size={15} />
-                        <select
-                          aria-label="Filter status"
-                          value={filter}
-                          onChange={(e) => select(e.target.value)}
-                        >
-                          <option value="">All statuses</option>
-                          {Object.entries(labels).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  )
+                ))}
+                {!list.length && (
+                  <div className="empty">
+                    <span>
+                      {page === "Approvals" ? <ShieldCheck /> : <Inbox />}
+                    </span>
+                    <b>
+                      {!session
+                        ? "Loading runs…"
+                        : page === "Approvals"
+                          ? "No requests to review"
+                          : term || filter
+                            ? "No matching runs"
+                            : "No runs yet"}
+                    </b>
+                    <p>
+                      {page === "Approvals"
+                        ? "New booking requests will appear here."
+                        : term || filter
+                          ? "Change the search or status filter."
+                          : "Start a workflow to see results and step timings here."}
+                    </p>
+                  </div>
                 )}
               </div>
-              <div className="row cols">
-                <span>Workflow</span>
-                <span>Status</span>
-                <span>Duration</span>
-                <span>Created</span>
-                <span />
-              </div>
-              {list.slice(0, overview ? 6 : 100).map((r) => (
-                <button
-                  key={r.id}
-                  className="row"
-                  onClick={() => inspect(r.id)}
-                >
-                  <span className="runName">
-                    <Mark site={r.site} />
-                    <span>
-                      <b>{sites[r.site].name}</b>
-                      <small>{desc(r)}</small>
-                    </span>
-                  </span>
-                  <span>
-                    <Badge s={r.state} />
-                  </span>
-                  <span>{seconds(duration(r))}</span>
-                  <span>
-                    {day(r.created)}, {clock(r.created)}
-                  </span>
-                  <ChevronRight size={16} />
-                </button>
-              ))}
-              {!list.length && (
-                <div className="empty">
-                  <span>
-                    {page === "Approvals" ? <ShieldCheck /> : <Inbox />}
-                  </span>
-                  <b>
-                    {!session
-                      ? "Loading runs…"
-                      : page === "Approvals"
-                        ? "No requests to review"
-                        : term || filter
-                          ? "No matching runs"
-                          : "No runs yet"}
-                  </b>
-                  <p>
-                    {page === "Approvals"
-                      ? "New booking requests will appear here."
-                      : term || filter
-                        ? "Change the search or status filter."
-                        : "Start a workflow to see results and step timings here."}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+            )}
         </div>
       </main>
       {pair && <PairClient close={() => setPair(false)} />}
       {site && (
         <Composer
-          recurring={page === "Schedules"}
+          draft={draft}
+          recurring={draft ? scheduleDraft : page === "Schedules"}
           schedule={() => {
-            compose(undefined);
+            clearComposer();
             go("Schedules");
             refresh();
           }}
           initial={site}
-          close={() => compose(undefined)}
+          close={clearComposer}
           done={(rid) => {
-            compose(undefined);
+            clearComposer();
             inspect(rid);
             refresh();
           }}
@@ -1304,6 +1667,12 @@ function App() {
           }}
           refresh={refresh}
           versions={versions}
+          replay={(input, later) => {
+            inspect("");
+            setDraft(input);
+            setScheduleDraft(later);
+            compose(input.site);
+          }}
         />
       )}
       {history && (

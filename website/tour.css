@@ -1,0 +1,303 @@
+:root {
+  --ink: #122635;
+  --green: #06745d;
+  --muted: #526476;
+  --stroke: #d6e2e2;
+  background: #fcfdfb;
+  color: var(--ink);
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header,
+main,
+footer {
+  width: min(1130px, 90%);
+  margin: auto;
+}
+html {
+  scroll-padding-top: 20px;
+}
+header,
+footer,
+nav,
+.actions,
+.bar,
+#runs,
+.pipeline,
+.timing,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+header,
+footer,
+.timing,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.brand {
+  font-weight: 750;
+  letter-spacing: -1px;
+  font-size: 22px;
+  gap: 8px;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 4px;
+  font-weight: 600;
+}
+nav a,
+.brand,
+.solid,
+.secondary {
+  text-decoration: none;
+  color: var(--ink);
+}
+nav a,
+button,
+.solid,
+.secondary,
+.raw {
+  font-size: 14px;
+}
+a:hover {
+  text-decoration: underline;
+}
+main section {
+  padding: 64px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.hero,
+#demo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+}
+.kicker {
+  font:
+    600 12px ui-monospace,
+    monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--green);
+}
+h1,
+h2 {
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+  margin: 18px 0;
+}
+h1 {
+  font-size: clamp(45px, 5.25vw, 69px);
+}
+h2 {
+  font-size: clamp(32px, 4vw, 46px);
+}
+em {
+  font-style: normal;
+  color: var(--green);
+}
+p,
+ol {
+  color: var(--muted);
+  font-size: 18px;
+  max-width: 58ch;
+  line-height: 1.65;
+}
+.actions {
+  margin-top: 28px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.solid,
+.secondary {
+  display: inline-block;
+  padding: 13px 19px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+}
+.solid {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+.stage {
+  background:
+    radial-gradient(#c3e2d8 1px, transparent 1.2px) 0 0/16px 16px,
+    #e9f5ef;
+  padding: 8% 7%;
+  border-radius: 24px;
+}
+.console {
+  color: #eef8fc;
+  background: #122635;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 18px 28px -16px #12263599;
+  font-size: 14px;
+}
+.bar span,
+.timing,
+.console small {
+  font-size: 12px;
+  color: #b2c7d5;
+}
+#runs {
+  margin: 23px 0 15px;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+button {
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  padding: 10px;
+  font-weight: 600;
+  color: inherit;
+  font-family: inherit;
+}
+#runs button {
+  border: 1px solid #3b5160;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+button[aria-pressed="true"],
+button:hover {
+  color: white;
+  background: var(--green);
+}
+#runs button[aria-pressed="true"] {
+  background: #a5f1ce;
+  color: #142e28;
+  border-color: #a5f1ce;
+}
+#detail {
+  min-height: 170px;
+  border-top: 1px solid #3b5160;
+  padding: 18px 0;
+}
+#detail b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.4;
+  margin: 8px 0 16px;
+  min-height: 54px;
+}
+.timing {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.raw {
+  color: #a5f1ce;
+}
+.pipeline {
+  margin-top: 32px;
+  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.pipeline button {
+  padding: 17px;
+}
+#explain {
+  max-width: 78ch;
+  min-height: 60px;
+  margin: 24px 0 0;
+}
+video {
+  width: 100%;
+  border-radius: 14px;
+  background: #122635;
+  box-shadow: 0 16px 32px -16px #12263550;
+}
+ol {
+  max-width: 75ch;
+  padding-left: 22px;
+}
+li {
+  padding: 6px;
+}
+#install a.solid {
+  margin-top: 12px;
+}
+footer {
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+@media (max-width: 850px) {
+  .hero,
+  #demo {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+  .stage {
+    padding: 6%;
+  }
+  main section {
+    padding: 38px 0;
+  }
+  .pipeline {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  #detail {
+    min-height: unset;
+  }
+  .console {
+    padding: 18px;
+  }
+}
+@media (max-width: 540px) {
+  nav a:first-child {
+    display: none;
+  }
+  nav {
+    gap: 14px;
+  }
+  .solid,
+  .secondary {
+    padding: 11px;
+  }
+  p,
+  ol {
+    font-size: 16px;
+  }
+  .pipeline button {
+    padding: 12px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .kicker {
+    font-size: 11px;
+  }
+  #runs button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .hero {
+    gap: 24px;
+  }
+}

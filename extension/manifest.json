@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Domproof Recorder",
+  "description": "Capture a supported public lookup, then review, replay or schedule it in your local Domproof workspace.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "storage"],
+  "action": {
+    "default_title": "Record with Domproof",
+    "default_popup": "popup.html"
+  }
+}

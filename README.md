@@ -1,12 +1,12 @@
 # Domproof
 
-**Live browser workflows · Indian Railways, PyPI, GitHub and Wikipedia**
+**Record a public lookup, run it on a schedule and see what changed.**
 
-[Watch the live demo](docs/live/demo.mp4) · [Website results](docs/live/README.md) · [Raw run records](docs/live/results.json) · [Open the dashboard](http://127.0.0.1:8097)
+[Product tour on localhost](http://127.0.0.1:8097/tour/) · [Watch the demo](docs/live/demo.mp4) · [Chrome recorder](docs/watch/README.md#save-a-search) · [Live results](docs/watch/README.md) · [Architecture](docs/stage4/ADR.md)
 
-Domproof records a constrained browser task, replays it with new inputs and checks the result. Try **Find train 12951** in the command bar. The railway workflow identifies a train using the public Indian Railways enquiry form. It does not book tickets or report seat availability.
+Domproof runs versioned browser workflows with Playwright, PostgreSQL and Redis Streams. Track job listings and package releases, inspect the evidence for a selector repair, and decide whether to save it. Normal typed replay requires no model. An optional local model can suggest a search field when a known label changes.
 
-![Domproof identifying a train from the Indian Railways enquiry form](docs/live/train.png)
+![A public internship lookup and its browser timeline](docs/watch/jobs.png)
 
 ## Launch
 
@@ -16,16 +16,21 @@ From this project directory on Linux, start the browser worker, React console, F
 docker compose -f compose.yaml -f compose.linux.yaml up -d --build --wait
 ```
 
-Open **http://127.0.0.1:8097** once the API is ready. The Linux override lets the worker reach the workstation's local Ollama service through host networking. For ordinary typed runs and the offline test scenarios, the portable command `docker compose up -d --build --wait` works on an isolated Compose network. That configuration expects Ollama to be reachable at `host.docker.internal` for model-assisted workflows. The dashboard requires no Gemini key. Cloud experiments run separately.
+Open **http://127.0.0.1:8097** once the API is ready. The Linux override lets the worker reach the workstation's local Ollama service through host networking. For ordinary typed runs and the offline test scenarios, the portable command `docker compose up -d --build --wait` works on an isolated Compose network. That configuration expects Ollama to be reachable at `host.docker.internal` for model-assisted workflows. The dashboard requires no Gemini key. The [monitoring and cloud options](docs/watch/README.md#optional-monitoring) are disabled by default.
 
 To stop this workspace while retaining data, use `docker compose -f compose.yaml -f compose.linux.yaml down`. The default database, queue and API ports are 55438, 55439 and 8097. Set `DOMPROOF_DB_PORT`, `DOMPROOF_REDIS_PORT` and `DOMPROOF_PORT` before startup to change the host bindings. The local CLI and smoke tests assume the defaults unless configured separately.
 
 ## Live results
 
-Seven of eight public lookups verified on 29 December 2026 IST. Wikipedia returned HTTP 429. A separate IRCTC connection attempt failed before the search page opened. See the [website-by-website evidence](docs/live/README.md) and [run history](docs/live/runs.png).
+[Gemini Helium confirmed the GitHub search field](docs/watch/gemini/README.md) in a live run after an earlier request timed out. The successful response took 49.64 seconds and used 159 tokens. Both returned repository names matched the GitHub API. Gemini is off by default. Use the [worker setup](docs/watch/README.md#optional-cloud-fallback) for optional confirmation or fallback.
+
+The [latest walkthrough](docs/watch/README.md) recorded a Python.org internship search and two PyPI reads, including a scheduled recheck. All three returned results without model calls. Both job board selectors agreed. The original alternate PyPI selector stopped, and the revised selector still needs a fresh live check.
+
+In the earlier test, seven of eight public lookups verified on 29 December 2026 IST. Wikipedia returned HTTP 429. A separate IRCTC connection attempt failed before the search page opened. See the [website-by-website evidence](docs/live/README.md) and [run history](docs/live/runs.png).
 
 ## Workload controls
 
+- **Insights** compares repeated public lookups, shows additions and removals, and reports queue and completion times over 14 days.
 - **Schedules** supports one-time and recurring reads, with cancellation and per-workspace throttling.
 - **Workflows → Connect MCP client** issues a revocable, 24-hour token. Approval remains in the dashboard.
 - **Overview** counts live website runs from this workspace's latest 100 submissions. Development fixtures remain separate under Workflows and Runs.
@@ -38,6 +43,7 @@ Seven of eight public lookups verified on 29 December 2026 IST. Wikipedia return
 | Workflow | Example | What it checks |
 |---|---|---|
 | Indian Railways | Find train 12951 | One visible result matching the exact five-digit train number |
+| Python Job Board | Find Python jobs for intern | Public job titles and unique Python.org listing links |
 | GitHub repositories | Find three Python repos about task queues | Search destination, scope and repository links |
 | PyPI package | Look up requests on PyPI | Package name, version and canonical project page |
 | Wikipedia search | Search Wikipedia for Indian Railways | Experimental. The latest live request was rate-limited. |
@@ -49,7 +55,7 @@ Seven of eight public lookups verified on 29 December 2026 IST. Wikipedia return
 - PostgreSQL stores run state, step events and an outbox timestamp together. A dispatcher publishes run IDs to Redis Streams. Workers renew a 20-second lease. Expired jobs are reclaimed. Safe reads restart in a clean context after a crash. Browser tabs are never serialized.
 - WebSocket events resume after the last sequence number. OpenTelemetry emits JSON span timings with one trace ID across API, queue and browser. Use `docker compose logs api worker` to correlate a run. Raw prompts and model keys are excluded from span output.
 - Approval is single-use, expires in ten minutes and is bound to the original owner, workflow version and exact preview. A separate receipt transaction allows reconciliation after interruption. The guarantee applies only to the controlled local ledger.
-- The dashboard is served from the API image. To rebuild locally outside Docker, run `cd frontend && npm ci && npm run build`. Run the API and worker from the project root using `python -m uvicorn domproof.api:app --port 8097` and `python -m domproof.worker` in separate terminals with the virtual environment active and only the database and Redis containers running.
+- The dashboard is served from the API image. To rebuild locally outside Docker, run `(cd frontend && npm ci && npm run build) && python3 deploy/build_tour.py`. Run the API and worker from the project root using `python -m uvicorn domproof.api:app --port 8097` and `python -m domproof.worker` in separate terminals with the virtual environment active and only the database and Redis containers running.
 
 ## Live checks
 
@@ -135,7 +141,7 @@ The opt-in `--provider gemini` adapter uses [Google's generateContent interface]
 | `DOMPROOF_GEMINI_CALL_CEILING_USD` | Operator's conservative maximum price for the bounded call |
 | `DOMPROOF_CLOUD_BUDGET_USD` | Allowed amount for this invocation |
 
-The adapter refuses missing or over-budget estimates, sends at most one request and caps generated tokens at 256. It relies on your price estimate and cannot enforce provider billing. The cloud path was tested with an HTTP mock only. The local path ran with real Qwen. Neither model has access to arbitrary browser commands.
+The adapter refuses missing or over-budget estimates, sends at most one request and caps generated tokens at 256. It relies on your price estimate and cannot enforce provider billing. The CLI cloud generation path was tested with an HTTP mock. See the separate [worker fallback](docs/watch/README.md#optional-cloud-fallback) for its consent rules and accounting. The local path ran with real Qwen. Neither model has access to arbitrary browser commands.
 
 ## Verification
 
@@ -157,11 +163,11 @@ The default test suite uses real browser contexts with offline pages. Database t
 
 ## Boundaries
 
-Use public, non-sensitive search terms. GitHub sees the search string. Terminal output, shell history and optional recordings can contain the query. The local run log in `.domproof/runs.jsonl` omits raw prompts, results and page data. Input filters reject common credential patterns but cannot detect every secret. Browser sessions are temporary. External websites are read-only. Only the local simulation can issue a receipt. Arbitrary site discovery and personal account login are outside this release.
+Use public, non-sensitive search terms. Each website receives its public lookup. Job title filters run locally. Terminal output, shell history and optional recordings can contain the query. The local run log in `.domproof/runs.jsonl` omits raw prompts, results and page data. Input filters reject common credential patterns but cannot detect every secret. Browser sessions are temporary. External websites are read-only. Only the local simulation can issue a receipt. Arbitrary site discovery and personal account login are outside this release.
 
 ## GitHub Actions
 
-[Checks](.github/workflows/ci.yml) run on pull requests, pushes to main and manual dispatch. They check Python formatting, run the browser and database tests with PostgreSQL and Redis, verify the dashboard build, then exercise the API and worker images together. The automated checks use local fixtures and require no model credentials. Live website checks stay opt-in.
+[Checks](.github/workflows/ci.yml) run on pull requests, pushes to main and manual dispatch. They check Python formatting, run the browser and database tests with PostgreSQL and Redis, check the recorder and package the product tour, verify the dashboard build, then exercise the API and worker images together. The automated checks use local fixtures and require no model credentials. Live website checks stay opt-in.
 
 Run the image check locally with `bash .github/check-images.sh`. Docker Compose uses a temporary project and host ports 58197, 58438 and 58439. It removes its containers and test database when finished.
 

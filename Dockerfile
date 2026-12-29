@@ -21,8 +21,17 @@ RUN mkdir -p /home/domproof /app/.domproof && chown 1000:1000 /home/domproof /ap
 USER 1000
 CMD ["python", "-m", "domproof.worker"]
 
+FROM runtime AS tour
+COPY website ./website
+COPY extension ./extension
+COPY deploy/build_tour.py ./deploy/
+COPY docs/watch ./docs/watch
+COPY docs/live/demo.mp4 ./docs/live/
+RUN python deploy/build_tour.py /tour
+
 FROM runtime AS api
 COPY --from=ui /ui/dist ./frontend/dist
+COPY --from=tour /tour ./frontend/dist/tour
 COPY domproof ./domproof
 ENV HOME=/home/domproof
 RUN mkdir -p /home/domproof /app/.domproof && chown 1000:1000 /home/domproof /app/.domproof

@@ -1,0 +1,51 @@
+[
+  {
+    "site": "pypi",
+    "query": "requests",
+    "started": "2026-12-29T00:41:31.511492+00:00",
+    "strategies": [
+      "Package name",
+      "Project heading"
+    ],
+    "matched": false,
+    "primary": [
+      {
+        "name": "requests 2.34.2",
+        "url": "https://pypi.org/project/requests/"
+      }
+    ],
+    "error": "AMBIGUOUS_CONTROL",
+    "finished": "2026-12-29T00:41:37.291005+00:00"
+  },
+  {
+    "site": "jobs",
+    "query": "latest",
+    "started": "2026-12-29T00:41:37.291497+00:00",
+    "strategies": [
+      "Company listing",
+      "Job heading links"
+    ],
+    "matched": true,
+    "primary": [
+      {
+        "name": "Backend Engineer, Data Pipelines",
+        "url": "https://www.python.org/jobs/8239/"
+      },
+      {
+        "name": "Software Developer Intern (Python / Full-Stack)",
+        "url": "https://www.python.org/jobs/8228/"
+      }
+    ],
+    "alternate": [
+      {
+        "name": "Backend Engineer, Data Pipelines",
+        "url": "https://www.python.org/jobs/8239/"
+      },
+      {
+        "name": "Software Developer Intern (Python / Full-Stack)",
+        "url": "https://www.python.org/jobs/8228/"
+      }
+    ],
+    "finished": "2026-12-29T00:41:44.844343+00:00"
+  }
+]

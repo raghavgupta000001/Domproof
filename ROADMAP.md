@@ -6,6 +6,8 @@ Start with a task you can use on an everyday website. Teach it once, change the 
 
 > **Stage 4 · v1.0 local release.** [View the measured results](docs/stage4/README.md), [watch the demo](docs/stage4/demo.mp4) or [launch the dashboard](README.md). The participant pilot was skipped. Independent reproduction and a live cloud comparison remain unverified.
 
+> **After v1.0 · Public workflow monitoring.** The [recorder and live checks](docs/watch/README.md) cover Python.org job searches and scheduled PyPI reads. The dashboard includes a 14 day reporting window. Longer term observations and live recovery after a real site redesign remain open.
+
 ## Release milestones
 
 | When | Deliverable | What you should be able to show |

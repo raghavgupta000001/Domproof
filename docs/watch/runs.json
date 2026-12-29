@@ -1,0 +1,89 @@
+[
+  {
+    "id": "473f6a12cd824437bf022dfc3c4bbe3f",
+    "site": "jobs",
+    "created": "2026-12-29T00:36:12.042509+00:00",
+    "finished": "2026-12-29T00:36:15.039874+00:00",
+    "state": "completed",
+    "error": null,
+    "version": 1,
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://www.python.org/jobs/8228/",
+        "name": "Software Developer Intern (Python / Full-Stack)"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "patch": null,
+    "request": {
+      "case": "clean",
+      "site": "jobs",
+      "cloud": false,
+      "limit": 5,
+      "query": "intern",
+      "repair": true,
+      "booking": null,
+      "natural": false
+    }
+  },
+  {
+    "id": "1cab9487730a418782aa95e1856ee8ed",
+    "site": "pypi",
+    "created": "2026-12-29T00:36:16.145734+00:00",
+    "finished": "2026-12-29T00:36:17.741951+00:00",
+    "state": "completed",
+    "error": null,
+    "version": 1,
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://pypi.org/project/fastapi/",
+        "name": "fastapi 0.170.1"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "patch": null,
+    "request": {
+      "case": "clean",
+      "site": "pypi",
+      "cloud": false,
+      "limit": 1,
+      "query": "fastapi",
+      "repair": true,
+      "booking": null,
+      "natural": false
+    }
+  },
+  {
+    "id": "8ce5152e08d7483cbd4c555555bfd092",
+    "site": "pypi",
+    "created": "2026-12-29T00:36:24.142794+00:00",
+    "finished": "2026-12-29T00:36:25.104774+00:00",
+    "state": "completed",
+    "error": null,
+    "version": 1,
+    "attempt": 1,
+    "result": [
+      {
+        "url": "https://pypi.org/project/fastapi/",
+        "name": "fastapi 0.170.1"
+      }
+    ],
+    "calls": 0,
+    "cloud_calls": 0,
+    "patch": null,
+    "request": {
+      "case": "clean",
+      "site": "pypi",
+      "cloud": false,
+      "limit": 1,
+      "query": "fastapi",
+      "repair": true,
+      "booking": null,
+      "natural": false
+    }
+  }
+]
