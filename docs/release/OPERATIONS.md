@@ -13,7 +13,7 @@ python -m pip install -e '.[dev]'
 python benchmarks/smoke.py --output smoke-report.json
 ```
 
-Open [the dashboard](http://127.0.0.1:8097) and use **Workflows → Selector repair → Start run**. The default known alias should produce a verified change. Save v2 after checking its label. For Linux loopback Ollama access use the [Linux launch command](../../README.md#launch). Local repair and the release demo require the installed model. The offline smoke checks do not.
+Open [the dashboard](http://127.0.0.1:8097) and use **Workflows → Selector repair → Start run**. The default known alias should produce a verified change. Save v2 after checking its label. For Linux loopback Ollama access use the [Linux launch command](../development.md#docker-networking). Local repair and the release demo require the installed model. The offline smoke checks do not.
 
 ## Recover a workflow
 

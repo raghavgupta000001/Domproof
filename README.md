@@ -1,14 +1,30 @@
 # Domproof
 
-Domproof runs a public web search on a schedule and shows what changed since the last run. Save a Python Job Board search for `intern`, run it again tomorrow, and check which listings appeared or disappeared.
+Domproof checks public websites on a schedule and shows you what changed. For example, you can search the Python Job Board for `intern` every morning and see which listings are new and which have disappeared.
 
-[Watch the demo](docs/live/demo.mp4) · [Chrome recorder](docs/watch/README.md#save-a-search) · [Live test results](docs/live/README.md)
+It runs on your computer. You can start without an API key.
 
-![The Python Job Board search and its Playwright run history](docs/watch/jobs.png)
+![One-minute demo showing a train lookup, a PyPI version check and a GitHub repository search in Domproof](docs/live/demo.gif)
 
-## Install on Ubuntu 24.04 (amd64)
+## Run locally
 
-Download the [repository installer](https://github.com/raghavgupta000001/Domproof/releases/latest/download/install-source.sh) and inspect it before running. It uses curl, GnuPG and sudo to register the signed source and install Domproof. Run these commands from the download folder.
+Choose **Docker** or **Ubuntu**. Both serve the same dashboard on port 8097.
+
+### Docker
+
+With Git and Docker Compose installed, run
+
+```bash
+git clone https://github.com/raghavgupta000001/Domproof.git
+cd Domproof
+docker compose up -d --build --wait
+```
+
+Open [127.0.0.1:8097](http://127.0.0.1:8097). To stop Domproof, run `docker compose down` in the same folder.
+
+### Ubuntu 24.04 (amd64)
+
+[Download the installer](https://github.com/raghavgupta000001/Domproof/releases/latest/download/install-source.sh) and review it. The script adds Domproof’s signed APT repository and installs the package. From your download folder, run
 
 ```bash
 bash install-source.sh FE3F3FCA6328346C30DE3F809ECF3B4BA1FD9836
@@ -16,50 +32,30 @@ domproof setup
 domproof open
 ```
 
-To enable daily package upgrades, run `sudo systemctl enable --now domproof-update.timer`. Run `domproof restart` after an upgrade to load the new version. Keep port 8097 free for the dashboard.
+The first setup downloads Chromium and Python dependencies. After that, just run `domproof open`.
 
-## Chrome
+## Try your first check
 
-Extract the [Chrome extension ZIP](https://github.com/raghavgupta000001/Domproof/releases/latest/download/domproof-recorder.zip). Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the extracted folder. Unpacked extensions need manual updates.
+1. Click **New run** and choose **PyPI package**.
+2. Enter `requests` and click **Start run** to see the published version and its source.
+3. Under **Schedules**, choose **New schedule** and set **Repeat** to **Every 24 hours** for the same package. Open **Insights** to compare results after the next run.
 
-See [installation and updates](docs/distribution.md) for model settings, troubleshooting and builds from source.
+## What you can do
 
-## Run locally
+- **Track changes.** Follow job listings, GitHub repositories and PyPI releases. You can also look up Indian Railways trains and search English Wikipedia.
+- **Save searches in Chrome.** The [Chrome extension](https://github.com/raghavgupta000001/Domproof/releases/latest/download/domproof-recorder.zip) can check GitHub and PyPI daily while Chrome is running. It works on its own or with the dashboard.
+- **Review a repair.** If a search field gets renamed, Domproof can suggest a replacement. Inspect the result before saving the change or roll back to an earlier version.
 
-To run in Docker instead, use Docker Compose from the repository root.
+Domproof only reads public pages. It stops on access challenges and rate limits. It cannot sign in or book tickets.
 
-```bash
-docker compose up -d --build --wait
-```
+## Tech stack
 
-Open [the dashboard](http://127.0.0.1:8097/), choose **PyPI package**, and enter `requests`. Run the same lookup again and open **Insights** to compare the results. You can schedule the next check from **Schedules**. No API key is required.
-
-Run `docker compose down` to stop the services. The database volume keeps your runs. Use the same browser profile to access them.
-
-## What happens when a page changes?
-
-A Playwright worker checks that it reached the expected page and that each result points to the right destination. For example, a GitHub repository search checks the repository name against its link. If the site serves a challenge or the worker finds two possible search fields, the run stops.
-
-For supported label changes, an optional local model can suggest a replacement. Domproof checks the result and asks you to review the change before saving a new workflow version. You can [try a renamed search field locally](docs/development.md#reproduce-a-repair-offline).
-
-## Supported sites
-
-| Site | Example input |
+| Component | Technology |
 | --- | --- |
-| Python Job Board | `intern` |
-| PyPI | `requests` |
-| GitHub repositories | `task queues language:Python` |
-| Indian Railways | `12951` |
-| English Wikipedia | `Indian Railways` |
+| Dashboard | React, TypeScript, Vite |
+| API and live progress | Python, FastAPI, WebSockets |
+| Browser automation | Playwright, Chromium |
+| Run history and job queue | PostgreSQL, Redis Streams |
+| Optional AI assistance | Ollama, Gemini |
 
-These are read-only lookups on public pages. Wikipedia rate-limited the [recorded test](docs/live/README.md). The train lookup uses Indian Railways. Domproof cannot book tickets or sign in to personal accounts.
-
-## Under the hood
-
-FastAPI stores each run and its workflow version in PostgreSQL. Redis Streams delivers the run ID to a worker. If the worker crashes, another worker can claim the expired job and repeat the read in a fresh browser. The React dashboard follows progress over WebSockets.
-
-- [CLI setup, local models and tests](docs/development.md)
-- [How the queue and browser workers fit together](docs/release/ADR.md)
-- [Scheduling and change detection](docs/watch/README.md)
-- [Worker load tests](docs/performance/README.md) and [repair benchmarks](docs/release/README.md)
-- [Deployment and rollback](docs/release/OPERATIONS.md)
+[Installation and updates](docs/distribution.md) · [Live website tests](docs/live/README.md) · [Development guide](docs/development.md) · [Architecture](docs/release/ADR.md)

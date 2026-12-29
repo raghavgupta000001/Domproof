@@ -27,7 +27,7 @@ These observations cover a small set of public queries. They do not establish a 
 
 ## Repeat
 
-Start the [local stack](../../README.md#launch) and use the repository virtual environment with Chrome installed. Choose **Indian Railways** in the dashboard or enter `Find train 12951`. The source link opens the official form, where you can repeat the lookup.
+Start the [local stack](../../README.md#docker) and use the repository virtual environment with Chrome installed. Choose **Indian Railways** in the dashboard or enter `Find train 12951`. The source link opens the official form, where you can repeat the lookup.
 
 ```bash
 python -m benchmarks.live

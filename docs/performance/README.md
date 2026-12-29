@@ -6,7 +6,7 @@ The [local dashboard](http://127.0.0.1:8097) runs scheduled reads, shows pending
 
 ## Run the checks
 
-From the repository root, follow the [Python setup](../../README.md#command-line), activate the virtual environment and run the following commands. The optional requirements install the MCP SDK and the memory sampler on the host.
+From the repository root, follow the [Python setup](../development.md#set-up-a-fresh-checkout), activate the virtual environment and run the following commands. The optional requirements install the MCP SDK and the memory sampler on the host.
 
 ```bash
 python -m pip install -r requirements-tools.txt

@@ -1,6 +1,6 @@
 # Domproof 1.0.0
 
-This local release automates a small set of public lookups and simulates campus workflows. Start with the [dashboard](../../README.md#launch), [demo](demo.mp4) or [verification instructions](README.md#reproduce).
+This local release automates a small set of public lookups and simulates campus workflows. Start with the [dashboard](../../README.md#docker), [demo](demo.mp4) or [verification instructions](README.md#reproduce).
 
 ## Changes since v0.5
 

@@ -18,7 +18,7 @@ A separate [selector comparison](locators.json) ran primary and alternate strate
 
 ## Save a search
 
-1. [Start the stack](../../README.md#launch). Download the [recorder archive](http://127.0.0.1:8097/tour/domproof-recorder.zip) from the running stack and extract it, or use the repository's [extension folder](../../extension).
+1. [Start the stack](../../README.md#docker). Download the [recorder archive](http://127.0.0.1:8097/tour/domproof-recorder.zip) from the running stack and extract it, or use the repository's [extension folder](../../extension).
 2. In `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the folder containing `manifest.json`.
 3. Open a PyPI project, a GitHub repository search, the first Python.org jobs page, or an English Wikipedia full text search. Click **Save and review** in the extension. You can also start recording before a search, then reopen the popup on the same tab and origin to finish.
 4. Review the public input in Domproof. Choose **Start run**, or select **Schedule for later** and set the first run and interval. To monitor internships, enter `intern` in the job title field. To see the most recent entries, use `latest`. This reads up to five matching titles on the first page. No application is submitted.
@@ -34,7 +34,7 @@ GitHub checks both textbox and searchbox roles. For an unknown label, local infe
 
 ## Optional cloud fallback
 
-The ordinary stack has no provider key. To enable the worker adapter, supply the four [Gemini settings](../../README.md#constrained-discovery-experiment) privately in `.env.gemini`, then run the following from the project root on Linux.
+The ordinary stack has no provider key. To enable the worker adapter, supply the four [Gemini settings](../development.md#constrained-discovery-experiment) privately in `.env.gemini`, then run the following from the project root on Linux.
 
 ```bash
 docker compose -f compose.yaml -f compose.linux.yaml -f compose.cloud.yaml up -d --build --wait

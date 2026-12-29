@@ -62,7 +62,7 @@ The scorer checks for every method, seed and repeat exactly once, then applies t
 
 These are historical instructions for the v1.0 tag. Current builds use the [live-only recorder](../live/README.md).
 
-Start the full Linux stack as described in the [README](../../README.md#launch). Run the following commands on the host. This walkthrough sends two public package lookups to PyPI and creates a new local workspace. All other interactions are synthetic. Its five screen recordings are retimed to twelve seconds each and captioned. Keep the browser recording private if you adapt it to sensitive data.
+Start the full Linux stack as described in the [README](../development.md#docker-networking). Run the following commands on the host. This walkthrough sends two public package lookups to PyPI and creates a new local workspace. All other interactions are synthetic. Its five screen recordings are retimed to twelve seconds each and captioned. Keep the browser recording private if you adapt it to sensitive data.
 
 ```bash
 python -m pip install imageio-ffmpeg==0.6.0
