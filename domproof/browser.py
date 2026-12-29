@@ -10,11 +10,12 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.async_api import Error, TimeoutError, async_playwright, expect
 
-from . import lab, models, pypi, rail, wiki
+from . import board, lab, models, pypi, rail, wiki
 from .workflow import SPEC, Event, Inputs, Site, Stop, Workflow, compile_trace
 
-READERS = {"rail": rail, "wikipedia": wiki, "pypi": pypi}
+READERS = {"jobs": board, "rail": rail, "wikipedia": wiki, "pypi": pypi}
 ORIGIN = {
+    "jobs": board.ORIGIN,
     "rail": rail.ORIGIN,
     "pypi": pypi.ORIGIN,
     "wikipedia": wiki.ORIGIN,
@@ -23,7 +24,8 @@ ORIGIN = {
 }
 EMPTY = "Your search did not match any repositories"
 CHALLENGE = re.compile(
-    r"verify you are human|captcha|access denied|rate limit exceeded|just a moment", re.IGNORECASE
+    r"verify you are human|client challenge|captcha|access denied|rate limit exceeded|just a moment",
+    re.IGNORECASE,
 )
 ALIASES = ("Search GitHub", "Search GitHub repositories")
 REPO = re.compile(r"[\w.-]+/[\w.-]+", re.ASCII)
@@ -58,12 +60,18 @@ def valid_url(url, origin, query):
     )
 
 
-async def choose(page, expected, mode):
+def search_fields(main, name=None):
+    # Both roles can represent a search field after a switch to input[type=search].
+    options = {"name": name, "exact": True} if name else {}
+    return main.get_by_role("textbox", **options).or_(main.get_by_role("searchbox", **options))
+
+
+async def choose(page, expected, mode, reserve=None):
     main = page.get_by_role("main")
-    await main.get_by_role("textbox").first.wait_for(state="visible")
+    await search_fields(main).first.wait_for(state="visible")
     matches = []
     for label in dict.fromkeys([expected, *ALIASES]):
-        box = main.get_by_role("textbox", name=label, exact=True)
+        box = search_fields(main, label)
         count = await box.count()
         if count > 1:
             raise Stop("AMBIGUOUS_CONTROL")
@@ -71,31 +79,52 @@ async def choose(page, expected, mode):
             matches.append(label)
     if len(matches) > 1:
         raise Stop("AMBIGUOUS_CONTROL")
-    if matches:
+    if mode == "confirm":
+        if not reserve or not matches:
+            raise Stop("FIELD_CONFIRMATION_UNAVAILABLE")
+    elif matches:
         return matches[0], "exact" if matches[0] == expected else "alias"
     if mode == "off":
         raise Stop("SELECTOR_DRIFT")
-    boxes = main.get_by_role("textbox")
+    boxes = search_fields(main)
     labels = []
     if await boxes.count() > 8:
         raise Stop("AMBIGUOUS_CONTROL")
     for box in await boxes.all():
-        label = await box.get_attribute("aria-label")
+        label = await box.evaluate("""el => {
+            const ids = el.getAttribute('aria-labelledby')?.split(/\\s+/);
+            return (ids?.map(id=>el.ownerDocument.getElementById(id)?.innerText).join(' ')
+                || el.getAttribute('aria-label') || el.labels?.[0]?.innerText || '').trim();
+        }""")
         if (
             label
             and re.fullmatch(r"[A-Za-z .-]{1,60}", label)
+            and await box.and_(search_fields(main, label)).count() == 1
             and await box.is_editable()
             and await box.is_visible()
         ):
             labels.append(label)
     if not labels or len(set(labels)) != len(labels):
         raise Stop("NO_UNIQUE_CANDIDATE")
+    if mode == "confirm":
+        if matches[0] not in labels:
+            raise Stop("FIELD_CONFIRMATION_UNAVAILABLE")
+        index = await models.cloud_choice(labels, reserve)
+        if labels[index] != matches[0]:
+            raise Stop("FIELD_DISAGREEMENT")
+        return matches[0], "gemini_confirmed"
     if mode != "local":
         if urlsplit(page.url).netloc != "search.invalid":
             raise Stop("SYNTHETIC_ONLY")
         return await mode.select(page, labels)
-    index = await models.suggest(labels)
-    return labels[index], mode
+    try:
+        index = await models.suggest(labels)
+        return labels[index], mode
+    except Stop as exc:
+        if not reserve or str(exc) not in {"NO_SAFE_CANDIDATE", "OLLAMA_UNAVAILABLE_OR_INVALID"}:
+            raise
+    index = await models.cloud_choice(labels, reserve)
+    return labels[index], "gemini"
 
 
 async def extract(page, origin, limit):
@@ -139,6 +168,7 @@ class Session:
         self.results = []
         self.failure = None
         self.observe = None
+        self.reserve = None
 
     async def check(self):
         if self.failure:
@@ -160,6 +190,20 @@ class Session:
                     wait_until="load" if self.site == "rail" else "domcontentloaded",
                 )
                 await self.check()
+            elif self.site in {"jobs", "pypi"} and op in {"verify", "extract"}:
+                identify = board.listings if self.site == "jobs" else pypi.identify
+                label, results = await identify(
+                    page, self.inputs.query, self.label, self.mode == "local" and op == "verify"
+                )
+                if op == "verify":
+                    if label != self.label:
+                        self.label, self.method = label, "structural"
+                    self.snapshot = results
+                else:
+                    await self.check()
+                    if results != self.snapshot:
+                        raise Stop("RESULTS_CHANGED")
+                    self.results = results[:arg]
             elif self.site == "rail" and op == "verify":
                 self.train = await rail.identify(page, arg)
             elif self.site == "rail" and op == "extract":
@@ -179,8 +223,8 @@ class Session:
             if page.url != self.origin + arg:
                 raise Stop("UNEXPECTED_DESTINATION")
         elif op == "click":
-            self.label, self.method = await choose(page, self.label, self.mode)
-            self.box = page.get_by_role("main").get_by_role("textbox", name=self.label, exact=True)
+            self.label, self.method = await choose(page, self.label, self.mode, self.reserve)
+            self.box = search_fields(page.get_by_role("main"), self.label)
             if await self.box.count() != 1 or not await self.box.is_editable():
                 raise Stop("AMBIGUOUS_CONTROL")
             await self.box.click()
@@ -241,6 +285,7 @@ async def run(
     record: Path | None = None,
     discovery=None,
     observe=None,
+    reserve=None,
 ):
     if site == "pypi":
         pypi.canonical(inputs.query)
@@ -267,9 +312,11 @@ async def run(
             plan.label
             if plan
             else (
-                rail.LABEL
+                board.LABEL
+                if site == "jobs"
+                else rail.LABEL
                 if site == "rail"
-                else "Package name"
+                else pypi.LABEL
                 if site == "pypi"
                 else "Search Wikipedia"
                 if site == "wikipedia"
@@ -278,6 +325,8 @@ async def run(
             mode,
         )
         s.observe = observe
+        if site == "github":
+            s.reserve = reserve
 
         async def guard(route):
             req = route.request
@@ -307,7 +356,9 @@ async def run(
                     destination != s.origin
                     or url.path
                     != (
-                        wiki.PATH
+                        board.PATH
+                        if site == "jobs"
+                        else wiki.PATH
                         if site == "wikipedia"
                         else urlsplit(pypi.search_url(inputs.query)).path
                         if site == "pypi"

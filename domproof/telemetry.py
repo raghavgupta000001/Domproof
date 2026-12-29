@@ -13,6 +13,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter, Sp
 class Usage:
     calls: int = 0
     tokens: int = 0
+    cloud: dict | None = None
 
 
 usage: ContextVar[Usage | None] = ContextVar("usage", default=None)

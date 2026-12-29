@@ -1,9 +1,10 @@
-"""Inference is optional. Gemini input is limited to synthetic fixtures."""
+"""Inference is optional. Cloud selector repair receives only fixed vocabulary features."""
 
 import json
 import os
 import re
 from decimal import Decimal, InvalidOperation
+from time import monotonic
 from typing import Literal
 
 import httpx
@@ -241,21 +242,55 @@ async def generate(parts, reserve):
             "responseMimeType": "application/json",
         },
     }
+    if model == "gemini-helium":
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "MINIMAL"}
+    started = monotonic()
+    meter = usage.get()
+    stats = {"model": model}
+    if meter is not None:
+        meter.cloud = stats
     try:
-        async with httpx.AsyncClient(timeout=30, trust_env=False) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(65, connect=8), trust_env=False
+        ) as client:
             response = await client.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": key},
                 json=body,
             )
+            stats["http_status"] = response.status_code
             response.raise_for_status()
-            value = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-            return json.loads(value)
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+            data = response.json()
+            counts = data.get("usageMetadata") or {}
+            for name in (
+                "promptTokenCount",
+                "candidatesTokenCount",
+                "thoughtsTokenCount",
+                "totalTokenCount",
+            ):
+                if type(counts.get(name)) is int:
+                    stats[name] = counts[name]
+            candidate = data["candidates"][0]
+            if candidate.get("finishReason") not in (None, "STOP"):
+                raise Stop("CLOUD_INCOMPLETE_RESPONSE")
+            parts = candidate["content"]["parts"]
+            return json.loads("".join(p["text"] for p in parts if not p.get("thought")))
+    except httpx.TimeoutException as exc:
+        raise Stop("CLOUD_TIMEOUT") from exc
+    except (httpx.HTTPError, KeyError, IndexError, AttributeError, TypeError, ValueError) as exc:
         raise Stop("CLOUD_UNAVAILABLE_OR_INVALID") from exc
+    finally:
+        stats["elapsed_ms"] = round((monotonic() - started) * 1000)
 
 
 async def route_request(prompt: str, site="github"):
+    jobs = re.fullmatch(
+        r"(?i)(?:show |find |list )?(?:latest )?python jobs(?: (?:for|about) (.+))?", prompt.strip()
+    )
+    if jobs:
+        return "jobs", Inputs(query=jobs[1] or "latest")
+    if site == "jobs":
+        raise Stop("UNSUPPORTED_REQUEST")
     train = re.fullmatch(
         r"(?:(?:look up|find|identify|show) )?(?:indian railways )?train (?:number )?([0-9]{5})",
         prompt.strip(),
@@ -296,6 +331,7 @@ def intent_site(text: str):
     choices = {
         name
         for name, pattern in {
+            "jobs": r"^(?:(?:show|find|list) )?(?:latest )?python jobs(?: (?:for|about) .+)?$",
             "github": r"\b(?:github|repos?|repositories|repository|projects?)\b",
             "rail": r"^\s*(?:(?:look up|find|identify|show) )?(?:indian railways )?train (?:number )?[0-9]{5}\s*$",
             "wikipedia": r"\bwikipedia\b",
@@ -306,3 +342,50 @@ def intent_site(text: str):
     if len(choices) != 1:
         raise Stop("CHOOSE_ONE_PUBLIC_WORKFLOW")
     return choices.pop()
+
+
+async def cloud_choice(labels, reserve):
+    """Never forward raw DOM strings, queries, URLs, cookies or screenshots."""
+    vocabulary = {
+        "find",
+        "search",
+        "repositories",
+        "repository",
+        "repo",
+        "repos",
+        "projects",
+        "github",
+        "people",
+        "users",
+        "profile",
+        "organization",
+        "code",
+        "issues",
+    }
+    features = [sorted(set(re.findall(r"[a-z]+", label.lower())) & vocabulary) for label in labels]
+    if not 1 <= len(features) <= 8 or len(set(map(tuple, features))) != len(features):
+        raise Stop("NO_SAFE_CANDIDATE")
+    targets = [
+        i
+        for i, words in enumerate(features)
+        if set(words) & {"repositories", "repository", "repo", "repos", "projects", "github"}
+        and not set(words) & {"people", "users", "profile", "organization", "code", "issues"}
+    ]
+    if len(targets) != 1:
+        raise Stop("NO_SAFE_CANDIDATE")
+    credentials()
+    await reserve(*prices())
+    reply = await generate(
+        [
+            {
+                "text": CHOICE
+                + ' Return JSON {"choice": integer}. Field keywords: '
+                + json.dumps(features)
+            }
+        ],
+        lambda: None,
+    )
+    index = validate_choice(reply, len(labels))
+    if index not in targets:
+        raise Stop("NO_SAFE_CANDIDATE")
+    return index

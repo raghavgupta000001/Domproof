@@ -45,7 +45,7 @@ class Schedule(Strict):
 
     @model_validator(mode="after")
     def check(self):
-        if self.request.site == "booking" or self.request.natural:
+        if self.request.site == "booking" or self.request.natural or self.request.cloud:
             raise ValueError("Schedule typed reads only")
         if not 2000 <= self.start.year <= 2100:
             raise ValueError("Invalid year")
@@ -59,7 +59,7 @@ async def create(jobs: Jobs, owner, key, spec: Schedule):
             db, "SELECT id,spec FROM dp_schedules WHERE owner=%s AND request_key=%s", (owner, key)
         )
         if old:
-            if old["spec"] != spec.model_dump():
+            if Schedule.model_validate(old["spec"]) != spec:
                 raise Stop("IDEMPOTENCY_CONFLICT")
             return old["id"]
         if spec.start <= now():

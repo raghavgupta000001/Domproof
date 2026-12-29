@@ -1,0 +1,195 @@
+{
+  "uid": "domproof",
+  "title": "Domproof \u00b7 rolling 14 day metrics",
+  "schemaVersion": 40,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Public lookups",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "domproof"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "expr": "domproof_completed",
+          "refId": "A",
+          "legendFormat": "{{site}} \u00b7 completed"
+        },
+        {
+          "expr": "domproof_failed",
+          "refId": "B",
+          "legendFormat": "{{site}} \u00b7 failed"
+        },
+        {
+          "expr": "domproof_active",
+          "refId": "C",
+          "legendFormat": "{{site}} \u00b7 active"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Successful run latency \u00b7 p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "domproof"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "expr": "domproof_p95_seconds",
+          "refId": "A",
+          "legendFormat": "{{site}} \u00b7 p95 seconds"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Time to first claim \u00b7 p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "domproof"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "expr": "domproof_queue_p95_seconds",
+          "refId": "A",
+          "legendFormat": "{{site}} \u00b7 queue p95 seconds"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Verified repair proposals",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "domproof"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "expr": "domproof_repairs",
+          "refId": "A",
+          "legendFormat": "{{site}} \u00b7 repairs"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Model requests",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "domproof"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "expr": "domproof_local_calls",
+          "refId": "A",
+          "legendFormat": "{{site}} \u00b7 local calls"
+        },
+        {
+          "expr": "domproof_cloud_calls",
+          "refId": "B",
+          "legendFormat": "{{site}} \u00b7 cloud calls"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Completed without inference",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "domproof"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "expr": "domproof_without_ai",
+          "refId": "A",
+          "legendFormat": "{{site}} \u00b7 without ai"
+        }
+      ]
+    }
+  ]
+}

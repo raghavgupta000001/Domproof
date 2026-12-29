@@ -46,19 +46,30 @@ async def perform(jobs, job, instance, meter, *, visit=portal.visit):
         await observe("intent_verified", 0)
     else:
         inputs = Inputs(query=req["query"], limit=req["limit"])
+
+    async def reserve(ceiling, budget):
+        await jobs.reserve_cloud(job, ceiling, budget)
+
     outcome = await run(
         instance,
         site,
         inputs,
         plan,
         case=req["case"],
-        mode="local" if req["repair"] else "off",
+        mode="confirm" if req.get("cloud") == "confirm" else "local" if req["repair"] else "off",
         observe=observe,
+        reserve=reserve if req.get("cloud") else None,
     )
+    if outcome.method == "gemini_confirmed":
+        await observe("gemini_confirmed_field", meter.cloud["elapsed_ms"])
     patch = None
     if outcome.plan != plan and outcome.results:
+        first, second = {
+            "jobs": ("latest", "latest"),
+            "pypi": ("requests", "fastapi"),
+        }.get(site, ("web frameworks", "task queues"))
         other = Inputs(
-            query="web frameworks" if inputs.query != "web frameworks" else "task queues", limit=1
+            query=first if inputs.query != first else second, limit=2 if inputs.limit == 1 else 1
         )
         repeat = await run(instance, site, other, outcome.plan, case=req["case"])
         if not repeat.results or repeat.plan != outcome.plan:
@@ -82,7 +93,7 @@ async def fail(jobs, job, meter, code):
     if code == "STALE_LEASE":
         return
     state = "failed"
-    if code in RETRY and job["attempt"] < MAX_ATTEMPTS:
+    if code in RETRY and job["attempt"] < MAX_ATTEMPTS and not meter.cloud:
         state = "queued"
     elif job["approved"]:
         state = "needs_review"

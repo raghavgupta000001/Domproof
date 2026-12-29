@@ -1,0 +1,4 @@
+# Explicit opt in. The API and the dashboard never receive the provider key.
+services:
+  worker:
+    env_file: .env.gemini

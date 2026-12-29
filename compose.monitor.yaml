@@ -1,0 +1,40 @@
+services:
+  api:
+    environment:
+      DOMPROOF_METRICS_FILE: /run/secrets/metrics
+    secrets: [metrics]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    depends_on:
+      api:
+        condition: service_healthy
+    secrets: [metrics]
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics_data:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=15d", "--storage.tsdb.retention.size=250MB"]
+    ports:
+      - "127.0.0.1:9097:9090"
+  grafana:
+    image: grafana/grafana:12.1.1
+    depends_on: [prometheus]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/dashboard
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/domproof.json
+    secrets: [dashboard]
+    volumes:
+      - ./deploy/monitoring/datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./deploy/monitoring/provider.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro
+      - ./deploy/monitoring/domproof.json:/var/lib/grafana/dashboards/domproof.json:ro
+    ports:
+      - "127.0.0.1:3097:3000"
+secrets:
+  metrics:
+    file: ./.domproof/monitor/metrics
+  dashboard:
+    file: ./.domproof/monitor/dashboard
+volumes:
+  metrics_data:

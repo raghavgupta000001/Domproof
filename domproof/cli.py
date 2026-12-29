@@ -38,7 +38,9 @@ def parser():
         sub = subs.add_parser(command)
         if command != "discover":
             sub.add_argument(
-                "--site", choices=["github", "lab", "wikipedia", "rail", "pypi"], default="github"
+                "--site",
+                choices=["github", "lab", "wikipedia", "rail", "pypi", "jobs"],
+                default="github",
             )
         if command in {"show", "replay"}:
             sub.add_argument("--version", type=int)
@@ -117,7 +119,9 @@ async def execute(args, db):
                 raise Stop("EMPTY_TEACHING_RESULT")
             # Require an independent, inference-free rehearsal using changed inputs.
             other = Inputs(
-                query=("requests" if inputs.query != "requests" else "fastapi")
+                query="latest"
+                if site == "jobs"
+                else ("requests" if inputs.query != "requests" else "fastapi")
                 if site == "pypi"
                 else ("12002" if inputs.query != "12002" else "12951")
                 if site == "rail"

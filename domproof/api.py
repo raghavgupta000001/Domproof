@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import os
 import re
 import secrets
 from contextlib import asynccontextmanager
@@ -12,12 +13,12 @@ from fastapi import Request as HTTPRequest
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from redis.exceptions import RedisError
 
-from . import scheduling
+from . import insights, scheduling
 from .jobs import NAMES, TERMINAL, Change, Decision, Jobs, Request, one
 from .models import intent_site
 from .telemetry import span
@@ -36,7 +37,7 @@ async def startup(app):
 
 app = FastAPI(title="Domproof", version="1.0.0", lifespan=startup)
 app.add_middleware(
-    TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]
+    TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "api", "testserver", "[::1]"]
 )
 
 
@@ -60,6 +61,8 @@ def owner(req):
 
 @app.middleware("http")
 async def restrict(req: HTTPRequest, call_next):
+    if req.url.hostname == "api" and req.url.path != "/metrics":
+        return JSONResponse({"error": "NOT_FOUND"}, 404)
     if req.method != "GET" and not same_origin(req):
         return JSONResponse({"error": "ORIGIN_DENIED"}, 403)
     resp = await call_next(req)
@@ -94,6 +97,23 @@ async def session(req: HTTPRequest, response: Response):
     await jobs.provision(who)
     response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=2592000)
     return {"workspace": who[:8], "workflows": NAMES, "version": app.version}
+
+
+@app.get("/api/insights")
+async def insights_report(req: HTTPRequest):
+    return await insights.report(jobs, owner(req))
+
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics(req: HTTPRequest):
+    token = os.getenv("DOMPROOF_METRICS_TOKEN", "")
+    if path := os.getenv("DOMPROOF_METRICS_FILE"):
+        token = Path(path).read_text().strip()
+    if len(token) < 32 or not secrets.compare_digest(
+        req.headers.get("authorization", "").encode(), ("Bearer " + token).encode()
+    ):
+        raise Stop("NOT_FOUND")
+    return PlainTextResponse(insights.prometheus(await insights.stats(jobs, None)))
 
 
 @app.get("/api/workflows")

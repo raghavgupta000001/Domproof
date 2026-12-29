@@ -37,7 +37,7 @@ async def call(*, request=None, key=None, rid=None):
 
 @mcp.tool()
 async def search(
-    site: Literal["github", "wikipedia", "rail", "pypi", "lab"],
+    site: Literal["github", "wikipedia", "rail", "pypi", "jobs", "lab"],
     query: str,
     request_id: str,
     limit: int = 5,

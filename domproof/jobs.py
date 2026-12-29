@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import Field, model_validator
 
-from . import rail
+from . import board, pypi, rail
 from .lab import SCENARIOS
 from .models import intent_site
 from .pypi import canonical
@@ -22,6 +22,7 @@ from .workflow import Inputs, Step, Stop, Strict, Workflow, spec
 NAMES = {
     "github": "GitHub repositories",
     "rail": "Indian Railways",
+    "jobs": "Python Job Board",
     "pypi": "PyPI package",
     "wikipedia": "Wikipedia search",
     "lab": "Selector repair",
@@ -32,7 +33,7 @@ LEASE = int(os.getenv("DOMPROOF_LEASE_SECONDS", "20"))
 MAX_ATTEMPTS = 3
 TERMINAL = {"cancelled", "completed", "failed", "denied", "expired", "needs_review"}
 ROOMS = ("Atlas Hall", "Orion Hall")
-READS = ("github", "pypi", "wikipedia", "rail", "lab")
+READS = ("github", "pypi", "wikipedia", "rail", "jobs", "lab")
 
 
 class Slot(Strict):
@@ -48,16 +49,19 @@ class Slot(Strict):
 
 
 class Request(Strict):
-    site: Literal["github", "wikipedia", "rail", "pypi", "lab", "booking", "timetable"]
+    site: Literal["github", "wikipedia", "rail", "pypi", "jobs", "lab", "booking", "timetable"]
     query: str = ""
     natural: bool = False
     limit: int = Field(default=5, ge=1, le=5)
     case: str = "clean"
     repair: bool = False
+    cloud: bool | Literal["confirm"] = False
     booking: Slot | None = None
 
     @model_validator(mode="after")
     def validate_request(self):
+        if self.cloud and (self.site != "github" or not self.repair or self.natural):
+            raise ValueError("Gemini requires a single typed GitHub run with repair enabled")
         if self.natural and intent_site(self.query) != self.site:
             raise Stop("CHOOSE_ONE_PUBLIC_WORKFLOW")
         if self.site in READS:
@@ -97,9 +101,12 @@ def template(site):
         return {"site": site, "label": NAMES[site]}
     return Workflow(
         site=site,
-        label={"rail": rail.LABEL, "pypi": "Package name", "wikipedia": "Search Wikipedia"}.get(
-            site, "Search GitHub"
-        ),
+        label={
+            "rail": rail.LABEL,
+            "pypi": pypi.LABEL,
+            "jobs": board.LABEL,
+            "wikipedia": "Search Wikipedia",
+        }.get(site, "Search GitHub"),
         steps=tuple(Step(op=k, arg=v) for k, v in spec(site)),
     ).model_dump(mode="json")
 
@@ -117,6 +124,10 @@ CREATE TABLE IF NOT EXISTS dp_runs(
  result jsonb,error text,patch jsonb,calls int DEFAULT 0,tokens int DEFAULT 0,
  UNIQUE(owner,request_key),FOREIGN KEY (owner,site,version) REFERENCES dp_plans);
 ALTER TABLE dp_runs ADD COLUMN IF NOT EXISTS ready_at timestamptz DEFAULT now();
+ALTER TABLE dp_runs ADD COLUMN IF NOT EXISTS cloud_usage jsonb;
+ALTER TABLE dp_runs ADD COLUMN IF NOT EXISTS cloud_calls int NOT NULL DEFAULT 0;
+ALTER TABLE dp_runs ADD COLUMN IF NOT EXISTS cloud_reserved numeric NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS dp_cloud ON dp_runs(id) WHERE cloud_calls > 0;
 CREATE INDEX IF NOT EXISTS dp_owner_runs ON dp_runs(owner,created DESC);
 CREATE TABLE IF NOT EXISTS dp_schedules(
  id text PRIMARY KEY, owner text NOT NULL, request_key text NOT NULL, spec jsonb NOT NULL,
@@ -264,7 +275,7 @@ class Jobs:
                 "SELECT id,request FROM dp_runs WHERE owner=%s AND request_key=%s",
                 (owner, key),
             )
-            if not existing or body != existing["request"]:
+            if not existing or body != Request.model_validate(existing["request"]).model_dump():
                 raise Stop("IDEMPOTENCY_CONFLICT")
             return existing["id"]
         await event(db, rid, "queued")
@@ -275,7 +286,7 @@ class Jobs:
             rows = await (
                 await db.execute(
                     """SELECT id,site,version,request,state,created,started,finished,attempt,
-                result,error,patch,calls,tokens,expires,
+                result,error,patch,calls,tokens,expires,cloud_calls,cloud_usage,cloud_reserved::float AS cloud_reserved_usd,
                 CASE WHEN state='awaiting_approval' THEN approval->>'token' END AS token
                 FROM dp_runs WHERE owner=%s AND (%s::text IS NULL OR id=%s)
                 ORDER BY created DESC LIMIT 100""",
@@ -283,7 +294,7 @@ class Jobs:
                 )
             ).fetchall()
         for row in rows:
-            row.update(trace_id=row["id"], cloud_calls=0, cloud_cost_usd=0)
+            row.update(trace_id=row["id"], cloud_cost_usd=None if row["cloud_calls"] else 0)
         if rid and not rows:
             raise Stop("NOT_FOUND")
         return rows
@@ -394,6 +405,23 @@ class Jobs:
                 raise Stop("STALE_LEASE")
             yield db, row
 
+    async def reserve_cloud(self, job, ceiling, budget):
+        """Charge before sending, including timeouts. Never bill a redelivery twice."""
+        async with self.locked(job) as (db, row):
+            if not row["request"].get("cloud") or row["site"] != "github" or row["cloud_calls"]:
+                raise Stop("CLOUD_NOT_ALLOWED")
+            await db.execute("SELECT pg_advisory_xact_lock(733952)")
+            spent = await one(
+                db, "SELECT coalesce(sum(cloud_reserved),0) AS usd FROM dp_runs WHERE cloud_calls>0"
+            )
+            if ceiling <= 0 or spent["usd"] + ceiling > budget:
+                raise Stop("BUDGET_EXHAUSTED")
+            await db.execute(
+                "UPDATE dp_runs SET cloud_calls=1,cloud_reserved=%s WHERE id=%s",
+                (ceiling, row["id"]),
+            )
+            await event(db, row["id"], "cloud_reserved")
+
     async def heartbeat(self, job):
         async with self.locked(job) as (db, _):
             await db.execute(
@@ -450,7 +478,7 @@ class Jobs:
                 finished=CASE WHEN %s THEN now() ELSE NULL END,
                 ready_at=CASE WHEN %s THEN now()+attempt*interval '2 seconds' ELSE now() END,
                 outbox_at=now()+attempt*interval '2 seconds',result=%s,error=%s,patch=%s,
-                calls=calls+%s,tokens=tokens+%s WHERE id=%s""",
+                calls=calls+%s,tokens=tokens+%s,cloud_usage=coalesce(%s,cloud_usage) WHERE id=%s""",
                 (
                     state,
                     state in TERMINAL,
@@ -460,6 +488,7 @@ class Jobs:
                     Jsonb(patch),
                     usage.calls,
                     usage.tokens,
+                    Jsonb(usage.cloud) if usage.cloud else None,
                     rid,
                 ),
             )

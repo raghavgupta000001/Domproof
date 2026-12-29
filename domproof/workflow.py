@@ -6,7 +6,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-Site = Literal["github", "lab", "wikipedia", "rail", "pypi"]
+Site = Literal["github", "lab", "wikipedia", "rail", "pypi", "jobs"]
 Op = Literal["open", "click", "fill", "enter", "verify", "extract"]
 SPEC = (
     ("open", "/search?type=repositories"),
@@ -19,7 +19,7 @@ SPEC = (
 
 
 def spec(site: Site):
-    if site in {"wikipedia", "rail", "pypi"}:
+    if site in {"wikipedia", "rail", "pypi", "jobs"}:
         return (("open", "$query"), ("verify", "$query"), ("extract", "$limit"))
     return SPEC
 
