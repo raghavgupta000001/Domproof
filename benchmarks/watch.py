@@ -49,7 +49,7 @@ def run(out):
         popup.evaluate(awaitable, source.url)
         popup.reload()
         with ctx.expect_page() as opened:
-            popup.get_by_role("button", name="jobs · latest").click()
+            popup.get_by_role("button", name="Review", exact=True).click()
         page = opened.value
         page.set_default_timeout(30000)
         page.get_by_text("Review lookup", exact=True).wait_for()

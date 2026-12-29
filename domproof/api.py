@@ -35,7 +35,7 @@ async def startup(app):
         yield {"redis": redis}
 
 
-app = FastAPI(title="Domproof", version="1.0.0", lifespan=startup)
+app = FastAPI(title="Domproof", version="1.1.0", lifespan=startup)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "api", "testserver", "[::1]"]
 )

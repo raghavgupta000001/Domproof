@@ -1,0 +1,12 @@
+[Unit]
+Description=Domproof local browser workflows
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/domproof serve
+KillMode=mixed
+TimeoutStopSec=45
+UMask=0077
+
+[Install]
+WantedBy=default.target

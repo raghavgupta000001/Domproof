@@ -1,4 +1,4 @@
-name: Publish Domproof images
+name: Publish Domproof images and clients
 
 on:
   push:
@@ -43,3 +43,56 @@ jobs:
               docker push "$repo:$tag"
             done
           done
+
+  clients:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency: domproof-stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      - name: Build the desktop dashboard and installer
+        run: |
+          (cd frontend && npm ci --no-audit --no-fund && npm run build)
+          bash deploy/linux/package.sh
+      - name: Sign the APT index
+        env:
+          SIGNING_KEY: ${{ secrets.DOMPROOF_APT_PRIVATE_KEY }}
+          DOMPROOF_APT_FINGERPRINT: ${{ vars.DOMPROOF_APT_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          : "${SIGNING_KEY:?Configure a dedicated APT signing key}"
+          : "${DOMPROOF_APT_FINGERPRINT:?Configure the public fingerprint}"
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          printf '%s' "$SIGNING_KEY" | gpg --batch --import
+          unset SIGNING_KEY
+          python3 deploy/linux/repository.py
+      - name: Publish the signed feed and Chrome ZIP together
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[]|select(.draft==false and .prerelease==false)][0].tag_name // ""')
+          if [[ -n "$latest" ]]; then
+            dpkg --compare-versions "${GITHUB_REF_NAME#v}" gt "${latest#v}"
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
+            --title "Domproof $GITHUB_REF_NAME" \
+            --notes "Download install-source.sh for Ubuntu or domproof-recorder.zip for Chrome. See the [installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md) for setup and updates."
+      - name: Submit extension update for store review
+        if: vars.CWS_EXTENSION_ID != ''
+        env:
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: python3 deploy/publish_extension.py

@@ -64,3 +64,76 @@ export function reviewURL({ site, query }) {
     "http://127.0.0.1:8097/#record?" + new URLSearchParams({ site, query })
   );
 }
+
+export function lookupURL({ site, query }) {
+  if (typeof query !== "string" || !query.trim())
+    throw Error("Enter a public lookup.");
+  const q = encodeURIComponent(query);
+  const url = {
+    jobs: "https://www.python.org/jobs/",
+    github: "https://github.com/search?type=repositories&q=" + q,
+    pypi: "https://pypi.org/project/" + q + "/",
+    wikipedia:
+      "https://en.wikipedia.org/w/index.php?title=Special:Search&fulltext=1&search=" +
+      q,
+  }[site];
+  const parsed = capture(url);
+  if (
+    !parsed ||
+    parsed.site !== site ||
+    parsed.query !== query ||
+    (site === "pypi" &&
+      !/^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(query))
+  )
+    throw Error("Use a supported, public search term.");
+  return url;
+}
+export function watchKey(entry) {
+  return "watch:" + lookupURL(entry);
+}
+export function watchOrigin(site) {
+  if (site === "pypi") return "https://pypi.org/*";
+  if (site === "github") return "https://api.github.com/*";
+  throw Error("Monitoring is available for GitHub and PyPI.");
+}
+export async function read(entry) {
+  lookupURL(entry);
+  const { site, query } = entry;
+  watchOrigin(site);
+  const url =
+    site === "pypi"
+      ? "https://pypi.org/pypi/" + encodeURIComponent(query) + "/json"
+      : "https://api.github.com/search/repositories?per_page=5&q=" +
+        encodeURIComponent(query + " is:public");
+  const res = await fetch(url, {
+    credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw Error("HTTP " + res.status);
+  const data = await res.json();
+  if (site === "pypi") {
+    const normalize = (x) => x.toLowerCase().replace(/[._-]+/g, "-");
+    if (normalize(data.info.name) !== normalize(query) || !data.info.version)
+      throw Error("Package mismatch");
+    return [data.info.name + " " + data.info.version];
+  }
+  if (!Array.isArray(data.items) || data.incomplete_results)
+    throw Error("Incomplete search");
+  return data.items.slice(0, 5).map((repo) => {
+    if (
+      repo.private !== false ||
+      repo.html_url !== "https://github.com/" + repo.full_name
+    )
+      throw Error("Unverified repository");
+    return repo.full_name;
+  });
+}
+export function compare(previous, current) {
+  if (!previous) return [];
+  return [
+    ...current.filter((x) => !previous.includes(x)).map((x) => "+ " + x),
+    ...previous.filter((x) => !current.includes(x)).map((x) => "− " + x),
+  ];
+}

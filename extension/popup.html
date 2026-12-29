@@ -11,9 +11,67 @@
       <p id="query"></p>
     </div>
     <div id="controls"></div>
+    <button id="panel">Open side panel ↗</button>
+    <details id="create">
+      <summary>New lookup</summary>
+      <form id="manual">
+        <label
+          >Website<select id="target">
+            <option value="github">GitHub repositories</option>
+            <option value="pypi">PyPI package</option>
+            <option value="wikipedia">Wikipedia</option>
+            <option value="jobs">Python Job Board</option>
+          </select></label
+        >
+        <label
+          >Public input<input
+            id="term"
+            maxlength="120"
+            required
+            placeholder="e.g. browser automation"
+        /></label>
+        <button class="primary">Save lookup</button>
+      </form>
+      <details id="assist">
+        <summary>Draft with AI</summary>
+        <label
+          >Provider<select id="provider">
+            <option value="auto">Local first</option>
+            <option value="local">Ollama only</option>
+            <option value="gemini">Gemini only</option>
+          </select></label
+        >
+        <label>Ollama model<input id="model" value="qwen2.5:3b" /></label>
+        <label
+          >Gemini key for this browser session<input
+            id="key"
+            type="password"
+            autocomplete="off"
+            placeholder="Optional"
+        /></label>
+        <label
+          >Describe a public lookup<input
+            id="prompt"
+            maxlength="160"
+            placeholder="Find Python repos about queues"
+        /></label>
+        <p>
+          Drafting sends the description to your chosen provider. Gemini may
+          charge for each draft. Local first asks before switching.
+        </p>
+        <div class="row">
+          <button id="draft">Draft lookup</button
+          ><button id="forget">Forget key</button>
+        </div>
+      </details>
+    </details>
     <h2>Saved on this device</h2>
     <div id="saved"></div>
+    <p id="notice" role="status"></p>
     <footer>
+      Open runs in Chrome. Review uses Domproof on port 8097. Daily checks use
+      public APIs while Chrome is running.
+      <br />
       Public searches only. Domproof reads the selected page address when you
       open this panel. No cookies, page content or keystrokes are collected.
     </footer>

@@ -1,0 +1,273 @@
+#!/usr/bin/python3 -I
+"""Native, per-user Domproof launcher for Debian based distributions."""
+
+import fcntl
+import getpass
+import hashlib
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess as sp
+import sys
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+ROOT = Path("/usr/lib/domproof")
+DATA = Path.home() / ".local/share/domproof"
+CONFIG = Path.home() / ".config/domproof"
+KEY = CONFIG / "gemini"
+REQUIREMENTS = ROOT / "requirements.txt"
+VERSION = (ROOT / "version").read_text().strip()
+VENV = DATA / (
+    "python-"
+    + sys.implementation.cache_tag
+    + "-"
+    + hashlib.sha256(REQUIREMENTS.read_bytes()).hexdigest()[:12]
+)
+PYTHON = VENV / "bin/python"
+READY = VENV / "ready"
+UNIT = "domproof.service"
+URL = "http://127.0.0.1:8097/"
+SOCK = Path(os.environ.get("XDG_RUNTIME_DIR", str(DATA))) / "domproof-sockets"
+PG = DATA / "postgres"
+ENV = {
+    **os.environ,
+    "DOMPROOF_DATABASE_URL": f"dbname=postgres host='{SOCK}'",
+    "DOMPROOF_REDIS": f"unix://{SOCK}/queue.sock",
+    "PYTHONPATH": str(ROOT),
+    "DOMPROOF_OLLAMA_HOST": "127.0.0.1",
+    "DOMPROOF_BROWSER": "chromium",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONSAFEPATH": "1",
+}
+ENV.pop("GEMINI_API_KEY", None)
+
+
+def postgres():
+    bins = sorted(Path("/usr/lib/postgresql").glob("*/bin"), key=lambda p: int(p.parent.name))
+    if not bins:
+        sys.exit("Install PostgreSQL before starting Domproof.")
+    path = bins[-1]
+    if (PG / "PG_VERSION").exists():
+        path = path.parents[1] / (PG / "PG_VERSION").read_text().strip() / "bin"
+        if not (path / "postgres").exists():
+            sys.exit("The existing database needs its original PostgreSQL major version.")
+    return path
+
+
+def setup():
+    DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not READY.exists():
+        print("Preparing the private Python runtime and Chromium…", flush=True)
+        sp.run(["/usr/bin/python3", "-I", "-m", "venv", VENV], check=True)
+        sp.run(
+            [PYTHON, "-I", "-m", "pip", "install", "--only-binary=:all:", "-r", REQUIREMENTS],
+            check=True,
+        )
+        sp.run([PYTHON, "-I", "-m", "playwright", "install", "--no-shell", "chromium"], check=True)
+        READY.touch()
+    if not (PG / "PG_VERSION").exists():
+        sp.run(
+            [
+                postgres() / "initdb",
+                "-D",
+                PG,
+                "--auth-local=peer",
+                "--auth-host=reject",
+                "--encoding=UTF8",
+                "--locale=C",
+            ],
+            check=True,
+        )
+
+
+def worker_env():
+    env = ENV.copy()
+    if KEY.exists():
+        if KEY.stat().st_mode & 0o077:
+            sys.exit("Private credentials required. Run chmod 600 ~/.config/domproof/gemini")
+        env.update(
+            GEMINI_API_KEY=KEY.read_text().strip(),
+            DOMPROOF_GEMINI_MODEL="gemini-helium",
+            DOMPROOF_GEMINI_CALL_CEILING_USD="0.02",
+            DOMPROOF_CLOUD_BUDGET_USD="0.16",
+        )
+    return env
+
+
+def wait_ready(children, check):
+    for _ in range(200):
+        if any(p.poll() is not None for p in children):
+            sys.exit("A service failed. Check journalctl --user -u domproof")
+        if check():
+            return
+        time.sleep(0.1)
+    sys.exit("Timed out starting Domproof.")
+
+
+def serve():
+    SOCK.mkdir(mode=0o700, exist_ok=True, parents=True)
+    with (SOCK / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("127.0.0.1", 8097))
+        setup()
+        children = []
+
+        def start(args, env=ENV):
+            children.append(sp.Popen(args, env=env, cwd=ROOT))
+
+        def stop(*args):
+            raise SystemExit(0)
+
+        signal.signal(signal.SIGTERM, stop)
+        try:
+            start(
+                [
+                    postgres() / "postgres",
+                    "-D",
+                    PG,
+                    "-k",
+                    SOCK,
+                    "-h",
+                    "",
+                    "-c",
+                    "unix_socket_permissions=0700",
+                ]
+            )
+            start(
+                [
+                    "/usr/bin/redis-server",
+                    "--port",
+                    "0",
+                    "--unixsocket",
+                    SOCK / "queue.sock",
+                    "--unixsocketperm",
+                    "700",
+                    "--dir",
+                    DATA,
+                    "--save",
+                    "",
+                ]
+            )
+            wait_ready(
+                children,
+                lambda: (
+                    (SOCK / "queue.sock").exists()
+                    and sp.run(
+                        [postgres() / "pg_isready", "-q", "-h", SOCK, "-d", "postgres"], check=False
+                    ).returncode
+                    == 0
+                ),
+            )
+            start([PYTHON, "-m", "domproof.worker"], worker_env())
+            start(
+                [
+                    PYTHON,
+                    "-m",
+                    "uvicorn",
+                    "domproof.api:app",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "8097",
+                    "--no-access-log",
+                ]
+            )
+            while all(p.poll() is None for p in children):
+                time.sleep(2)
+            sys.exit("Domproof process stopped unexpectedly")
+        finally:
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            for p in reversed(children):
+                if p.poll() is None:
+                    p.terminate()
+                    try:
+                        p.wait(timeout=8)
+                    except sp.TimeoutExpired:
+                        p.kill()
+                        p.wait()
+
+
+def main():
+    os.umask(0o077)
+    command = sys.argv[1] if len(sys.argv) > 1 else "help"
+    if command in ("--version", "version"):
+        print("Domproof", VERSION)
+        return
+    if command in ("help", "--help", "-h"):
+        print(
+            "domproof setup | open | start | stop | restart | status | doctor | auth | forget | serve | --version"
+        )
+        return
+    if not os.getuid():
+        sys.exit("Run Domproof as your desktop user without sudo.")
+    if command == "setup":
+        setup()
+        print("Ready. Run domproof open or domproof auth for optional Gemini assistance.")
+    elif command == "serve":
+        serve()
+    elif command in ("start", "stop", "restart", "status", "open"):
+        if command in ("open", "start", "restart"):
+            setup()
+        sp.run(
+            [
+                "systemctl",
+                "--user",
+                "restart" if command == "restart" else "start" if command == "open" else command,
+                UNIT,
+            ],
+            check=True,
+        )
+        if command == "open":
+
+            def ready():
+                try:
+                    with urlopen(URL + "openapi.json", timeout=1) as r:
+                        return json.load(r)["info"]["title"] == "Domproof"
+                except (OSError, ValueError, KeyError):
+                    return False
+
+            wait_ready([], ready)
+            sp.run(["xdg-open", URL], check=True)
+    elif command == "auth":
+        CONFIG.mkdir(parents=True, exist_ok=True, mode=0o700)
+        key = getpass.getpass("Gemini API key (stored in your private settings file): ").strip()
+        if not key or not key.isascii() or not key.isprintable():
+            sys.exit("Invalid key")
+        tmp = CONFIG / "gemini.tmp"
+        with tmp.open("x") as f:
+            f.write(key)
+        tmp.replace(KEY)
+        print("Saved. Run domproof restart to apply.")
+    elif command == "forget":
+        KEY.unlink(missing_ok=True)
+        print("Removed. Run domproof restart to clear the running worker.")
+    elif command == "doctor":
+        print("Domproof", VERSION, "runtime", "ready" if READY.exists() else "needs setup")
+        print(
+            "PostgreSQL",
+            postgres(),
+            "Redis",
+            shutil.which("redis-server"),
+            "Gemini key",
+            KEY.exists(),
+        )
+        try:
+            with urlopen("http://127.0.0.1:11434/api/tags", timeout=2) as r:
+                print("Ollama", [model["name"] for model in json.load(r)["models"]])
+        except (OSError, ValueError, KeyError):
+            print("Ollama unavailable. Typed workflows still work.")
+    else:
+        if not READY.exists():
+            sys.exit("Run domproof setup first.")
+        os.execve(PYTHON, [str(PYTHON), "-m", "domproof", *sys.argv[1:]], worker_env())
+
+
+if __name__ == "__main__":
+    main()

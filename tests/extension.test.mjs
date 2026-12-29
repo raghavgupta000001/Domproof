@@ -34,3 +34,45 @@ test("unsupported or unsafe addresses have no draft", () => {
   ])
     assert.equal(capture(url), null, url);
 });
+
+import {
+  lookupURL,
+  compare,
+  read,
+  watchOrigin,
+} from "../extension/capture.mjs";
+import { validatedDraft } from "../extension/assist.mjs";
+test("standalone replay is limited to verified public lookup URLs", () => {
+  for (const [site, query] of [
+    ["github", "playwright language:Python"],
+    ["jobs", "latest"],
+    ["pypi", "requests"],
+    ["wikipedia", "C++"],
+  ]) {
+    assert.deepEqual(capture(lookupURL({ site, query })), { site, query });
+  }
+  for (const candidate of [
+    { site: "github", query: "secret password" },
+    { site: "pypi", query: "../login" },
+    { site: "jobs", query: "pay" },
+    { site: "evil", query: "latest" },
+    { site: "jobs", query: "latest", action: "click" },
+  ]) {
+    assert.throws(() => validatedDraft(candidate));
+  }
+  assert.throws(() => watchOrigin("jobs"));
+});
+test("a watch ignores ranking changes and tracks additions and removals", () => {
+  assert.deepEqual(compare(undefined, ["a"]), []);
+  assert.deepEqual(compare(["a", "b"], ["b", "a"]), []);
+  assert.deepEqual(compare(["a", "b"], ["b", "c"]), ["+ c", "− a"]);
+});
+test("scheduled reads omit cookies and reject mismatched package names", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://pypi.org/pypi/fastapi/json");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.redirect, "error");
+    return Response.json({ info: { name: "other", version: "1" } });
+  });
+  await assert.rejects(read({ site: "pypi", query: "fastapi" }), /mismatch/);
+});

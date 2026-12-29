@@ -22,5 +22,13 @@ runs = json.loads((out / "runs.json").read_text())
 assert [r["site"] for r in runs] == ["jobs", "pypi", "pypi"]
 (out / "evidence.js").write_text("window.records=" + json.dumps(runs) + ";\n")
 with ZipFile(out / "domproof-recorder.zip", "w", compression=ZIP_DEFLATED) as z:
-    for name in ("manifest.json", "popup.html", "popup.css", "popup.mjs", "capture.mjs"):
+    for name in (
+        "manifest.json",
+        "popup.html",
+        "popup.css",
+        "popup.mjs",
+        "capture.mjs",
+        "assist.mjs",
+        "background.mjs",
+    ):
         z.write(Path("extension") / name, name)

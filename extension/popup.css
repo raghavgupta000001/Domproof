@@ -96,3 +96,53 @@ button:hover {
   text-align: left;
   font-weight: 500;
 }
+body:has(#panel[hidden]) {
+  width: auto;
+}
+#panel,
+summary {
+  margin-top: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: #086b59;
+}
+section,
+details {
+  border-top: 1px solid #d6e2e3;
+  margin: 12px 0;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+section p {
+  white-space: pre-line;
+  font-size: 12px;
+  margin: 8px 0 0;
+  padding: 9px;
+  background: #eef6f4;
+  border-radius: 6px;
+}
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 10px 0;
+}
+input,
+select {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  padding: 9px;
+  border: 1px solid #cfdada;
+  border-radius: 7px;
+  margin: 5px 0;
+}
+.row,
+#controls {
+  flex-wrap: wrap;
+}
+#notice {
+  color: #086b59;
+  font-size: 13px;
+}

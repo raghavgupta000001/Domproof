@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "domproof"
-version = "1.0.0"
+version = "1.1.0"
 description = "Verified browser workflow compiler for repository searches"
 requires-python = ">=3.11"
 dependencies = [

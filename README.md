@@ -6,9 +6,27 @@ Domproof runs a public web search on a schedule and shows what changed since the
 
 ![The Python Job Board search and its Playwright run history](docs/watch/jobs.png)
 
+## Install on Ubuntu 24.04 (amd64)
+
+Download the [repository installer](https://github.com/raghavgupta000001/Domproof/releases/latest/download/install-source.sh) and inspect it before running. It uses curl, GnuPG and sudo to register the signed source and install Domproof. Run these commands from the download folder.
+
+```bash
+bash install-source.sh FE3F3FCA6328346C30DE3F809ECF3B4BA1FD9836
+domproof setup
+domproof open
+```
+
+To enable daily package upgrades, run `sudo systemctl enable --now domproof-update.timer`. Run `domproof restart` after an upgrade to load the new version. Keep port 8097 free for the dashboard.
+
+## Chrome
+
+Extract the [Chrome extension ZIP](https://github.com/raghavgupta000001/Domproof/releases/latest/download/domproof-recorder.zip). Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the extracted folder. Unpacked extensions need manual updates.
+
+See [installation and updates](docs/distribution.md) for model settings, troubleshooting and builds from source.
+
 ## Run locally
 
-With Docker Compose installed, run this from the repository root.
+To run in Docker instead, use Docker Compose from the repository root.
 
 ```bash
 docker compose up -d --build --wait

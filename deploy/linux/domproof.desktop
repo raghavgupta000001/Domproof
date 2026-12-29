@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Domproof
+Comment=Open your browser workflow dashboard
+Exec=domproof open
+Icon=applications-internet
+Terminal=true
+Categories=Utility;
