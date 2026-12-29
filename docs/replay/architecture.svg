@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 682" width="1080" height="682" role="img" aria-labelledby="title desc">
+  <title id="title">Domproof dashboard architecture</title>
+  <desc id="desc">FastAPI pins a workflow version in PostgreSQL. Redis Streams delivers the run ID to Playwright. A replay checks live results without inference. Teaching and optional repairs require a second run and user approval to publish.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#5a7a86"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#152f40;font-size:17px}
+      .label{font-size:14px;letter-spacing:1.5px;font-weight:700;fill:#486879}
+      .title{font-weight:700;font-size:21px}
+      .muted{fill:#486372}
+      .card{fill:white;stroke:#cddfe3;stroke-width:1.5}
+      .arrow{stroke:#5a7a86;stroke-width:2;fill:none;marker-end:url(#arrow)}
+      .teal{fill:#096952}
+    </style>
+  </defs>
+  <rect width="1080" height="682" rx="20" fill="#f4f8fa"/>
+  <text x="34" y="43" class="label">01   /   SUBMIT A LOOKUP</text>
+  <text x="1046" y="43" text-anchor="end" class="muted">Dashboard or Chrome handoff</text>
+  <g class="card">
+    <rect x="34" y="67" width="212" height="100" rx="12"/>
+    <rect x="286" y="67" width="208" height="100" rx="12"/>
+    <rect x="534" y="67" width="244" height="100" rx="12"/>
+    <rect x="818" y="67" width="228" height="100" rx="12"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="140" y="109" class="title">React dashboard</text>
+    <text x="140" y="138" class="muted">Teach, run or schedule</text>
+    <text x="390" y="109" class="title">FastAPI</text>
+    <text x="390" y="138" class="muted">Validate the input</text>
+    <text x="656" y="109" class="title">PostgreSQL</text>
+    <text x="656" y="138" class="muted">Pin the workflow version</text>
+    <text x="932" y="109" class="title">Redis Streams</text>
+    <text x="932" y="138" class="muted">Deliver the job ID</text>
+  </g>
+  <path class="arrow" d="M246 117H282"/>
+  <path class="arrow" d="M494 117H530"/>
+  <path class="arrow" d="M778 117H814"/>
+  <path class="arrow" d="M932 167V208"/>
+  <text x="34" y="199" class="label">02   /   EXECUTE IN A FRESH BROWSER CONTEXT</text>
+  <rect x="34" y="212" width="1012" height="66" rx="12" fill="#132c3c"/>
+  <text x="58" y="253" class="title" style="fill:white">Playwright worker</text>
+  <text x="1022" y="251" text-anchor="end" style="fill:#b7e7db">Load the job and its pinned plan from PostgreSQL</text>
+  <path class="arrow" d="M193 278V310"/>
+  <path class="arrow" d="M540 278V310"/>
+  <path class="arrow" d="M887 278V310"/>
+  <rect x="34" y="314" width="318" height="168" rx="12" class="card"/>
+  <rect x="381" y="314" width="318" height="168" rx="12" fill="#def5eb" stroke="#95d4bf"/>
+  <rect x="728" y="314" width="318" height="168" rx="12" fill="#eeecfc" stroke="#c7c4e7"/>
+  <text x="55" y="350" class="label">TEACH</text>
+  <text x="55" y="386" class="title">Compile a trace</text>
+  <text x="55" y="418">Record supported steps.</text>
+  <text x="55" y="445">Bind the query and result limit.</text>
+  <text x="402" y="350" class="label teal">REPLAY  /  EXACT MATCH</text>
+  <text x="402" y="386" class="title teal">Use the saved steps</text>
+  <text x="402" y="418">Fetch and verify live results.</text>
+  <text x="402" y="445" class="teal">Zero model calls.</text>
+  <text x="749" y="350" class="label" style="fill:#5f4a9c">OPTIONAL REPAIR</text>
+  <text x="749" y="386" class="title">Resolve a changed field</text>
+  <text x="749" y="418">Ask Ollama for a candidate.</text>
+  <text x="749" y="445">Gemini fallback is opt-in.</text>
+  <path class="arrow" d="M193 482V511"/>
+  <path class="arrow" d="M887 482V511"/>
+  <path class="arrow" d="M540 482V603"/>
+  <rect x="34" y="515" width="458" height="61" rx="10" class="card"/>
+  <rect x="588" y="515" width="458" height="61" rx="10" class="card"/>
+  <g text-anchor="middle">
+    <text x="263" y="551">Verify another input, then review and save</text>
+    <text x="817" y="551">Rehearse the repair, then request approval</text>
+  </g>
+  <path class="arrow" d="M263 576V603"/>
+  <path class="arrow" d="M817 576V603"/>
+  <rect x="34" y="607" width="1012" height="53" rx="10" fill="#dce9ee"/>
+  <text x="540" y="640" text-anchor="middle">PostgreSQL stores results, usage and approved versions. WebSockets stream progress to the dashboard.</text>
+</svg>

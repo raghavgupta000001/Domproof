@@ -15,9 +15,9 @@ for path in (
     "docs/watch/jobs.png",
     "docs/watch/insights.png",
     "docs/watch/runs.json",
-    "docs/live/demo.mp4",
 ):
     shutil.copyfile(path, out / Path(path).name)
+shutil.copyfile("docs/replay/teach.mp4", out / "demo.mp4")
 runs = json.loads((out / "runs.json").read_text())
 assert [r["site"] for r in runs] == ["jobs", "pypi", "pypi"]
 (out / "evidence.js").write_text("window.records=" + json.dumps(runs) + ";\n")

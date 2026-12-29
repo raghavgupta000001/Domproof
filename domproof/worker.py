@@ -50,6 +50,34 @@ async def perform(jobs, job, instance, meter, *, visit=portal.visit):
     async def reserve(ceiling, budget):
         await jobs.reserve_cloud(job, ceiling, budget)
 
+    if req.get("teach"):
+        recorded = await run(instance, site, inputs, observe=observe)
+        if not recorded.results:
+            raise Stop("EMPTY_TEACHING_RESULT")
+        examples = {
+            "github": ("web frameworks", "task queues"),
+            "rail": ("12002", "12951"),
+            "pypi": ("requests", "fastapi"),
+            "jobs": ("latest", "latest"),
+            "wikipedia": ("Solar system", "Physics"),
+        }
+        first, second = examples[site]
+        test = Inputs(
+            query=second if inputs.query == first else first, limit=2 if inputs.limit == 1 else 1
+        )
+        await observe("trace_compiled", 0)
+        checked = await run(instance, site, test, recorded.plan)
+        if checked.plan != recorded.plan or not checked.results:
+            raise Stop("REHEARSAL_FAILED")
+        await observe("rehearsal_verified", 0)
+        return await jobs.finish(
+            job,
+            "completed",
+            meter,
+            result=recorded.results,
+            patch={"plan": recorded.plan.model_dump(mode="json"), "rehearsal": test.model_dump()},
+        )
+
     outcome = await run(
         instance,
         site,

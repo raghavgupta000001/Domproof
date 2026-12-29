@@ -26,7 +26,7 @@ COPY website ./website
 COPY extension ./extension
 COPY deploy/build_tour.py ./deploy/
 COPY docs/watch ./docs/watch
-COPY docs/live/demo.mp4 ./docs/live/
+COPY docs/replay/teach.mp4 ./docs/replay/
 RUN python deploy/build_tour.py /tour
 
 FROM runtime AS api

@@ -47,6 +47,8 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
+import measuredCosts from "./baseline.json";
+const baseline: { site: string; tokens: number }[] = measuredCosts;
 
 const sites = {
   github: {
@@ -141,7 +143,13 @@ type Run = {
     booking?: Booking;
     case: string;
   };
-  patch?: { from: string; to: string; method: string };
+  patch?: {
+    from?: string;
+    to?: string;
+    method?: string;
+    plan?: { steps: { op: string; arg: string }[] };
+    rehearsal?: { query: string; limit: number };
+  };
   result?: { name: string; url?: string }[];
   error?: string;
   expires?: string;
@@ -160,6 +168,10 @@ const labels: Record<string, string> = {
   needs_review: "Needs review",
 };
 const reasons: Record<string, string> = {
+  EMPTY_TEACHING_RESULT:
+    "Try a public query with at least one result. Nothing was saved.",
+  REHEARSAL_FAILED:
+    "The second lookup could not reproduce the workflow. Nothing was saved.",
   UNSUPPORTED_REQUEST:
     "Try a public lookup such as “Find Python jobs for intern”.",
   NEED_TOPIC: "Include the topic you want to search for.",
@@ -364,6 +376,7 @@ function PairClient({ close }: { close: () => void }) {
 }
 
 function Composer({
+  teach,
   draft,
   initial,
   close,
@@ -371,6 +384,7 @@ function Composer({
   schedule,
   recurring,
 }: {
+  teach: boolean;
   recurring: boolean;
   draft?: Draft;
   schedule: () => void;
@@ -392,6 +406,7 @@ function Composer({
     const f = Object.fromEntries(new FormData(e.currentTarget));
     const data = {
       site,
+      teach,
       query: String(f.query || "").trim(),
       limit: Number(f.limit || 1),
       case: f.case || "clean",
@@ -424,11 +439,13 @@ function Composer({
   }
   return (
     <Overlay close={close}>
-      <h2>{draft ? "Review lookup" : "New run"}</h2>
+      <h2>{teach ? "Teach workflow" : draft ? "Review lookup" : "New run"}</h2>
       <p>
-        {draft
-          ? "Check the public input before running or scheduling it."
-          : "Choose a workflow and review its inputs."}
+        {teach
+          ? "Run a public lookup and verify its steps with a second input. Review the plan before saving it. No AI calls."
+          : draft
+            ? "Check the public input before running or scheduling it."
+            : "Choose a workflow and review its inputs."}
       </p>
       <form
         onSubmit={submit}
@@ -443,11 +460,13 @@ function Composer({
               setRepair(false);
             }}
           >
-            {Object.entries(sites).map(([k, v]) => (
-              <option value={k} key={k}>
-                {v.name}
-              </option>
-            ))}
+            {Object.entries(sites)
+              .filter(([, v]) => !teach || v.kind === "Live")
+              .map(([k, v]) => (
+                <option value={k} key={k}>
+                  {v.name}
+                </option>
+              ))}
           </select>
         </label>
         <div className="context">
@@ -518,7 +537,7 @@ function Composer({
               </select>
             </label>
           )}
-          {["lab", "github"].includes(site) && (
+          {!teach && ["lab", "github"].includes(site) && (
             <label className="check" key={scenario}>
               <input
                 type="checkbox"
@@ -531,7 +550,7 @@ function Composer({
               Allow local AI repair if known labels fail
             </label>
           )}
-          {["jobs", "pypi"].includes(site) && (
+          {!teach && ["jobs", "pypi"].includes(site) && (
             <label className="check">
               <input type="checkbox" name="repair" defaultChecked />
               Verify an alternate heading if the page layout changes
@@ -603,7 +622,7 @@ function Composer({
             </>
           )}
         </div>
-        {site !== "booking" && (
+        {!teach && site !== "booking" && (
           <>
             <label className="check">
               <input
@@ -639,7 +658,11 @@ function Composer({
           </button>
           <button className="primary" disabled={busy}>
             {busy ? <LoaderCircle className="spin" /> : <Play size={15} />}
-            {later && site !== "booking" ? "Schedule run" : "Start run"}
+            {teach
+              ? "Record and verify"
+              : later && site !== "booking"
+                ? "Schedule run"
+                : "Start run"}
           </button>
         </div>
       </form>
@@ -663,6 +686,7 @@ function Inspector({
     [steps, update] = useState<Step[]>([]),
     [message, warn] = useState(""),
     [busy, lock] = useState(false),
+    [saved, markSaved] = useState<number>(),
     [copied, copy] = useState(false);
   useEffect(() => {
     let stop = false,
@@ -714,12 +738,13 @@ function Inspector({
     warn("");
     lock(true);
     try {
-      if (approve === undefined)
-        await api("workflows/" + r.site + "/versions", {
+      if (approve === undefined) {
+        const updated = await api("workflows/" + r.site + "/versions", {
           parent: r.version,
           run_id: id,
         });
-      else
+        markSaved(updated.version);
+      } else
         await api("runs/" + id + "/decision", {
           approve,
           token: r.token,
@@ -842,15 +867,42 @@ function Inspector({
       )}
       {r.patch && (
         <div className="bookingbox">
-          <h3>Verified selector repair</h3>
-          <small>
-            Method · {r.patch.method} · Checked in a fresh browser context
-          </small>
-          <p>
-            − {r.patch.from}
-            <br />+ {r.patch.to}
-          </p>
-          {current?.version === r.version ? (
+          {r.patch.plan ? (
+            <>
+              <h3>Verified workflow</h3>
+              <p>
+                Rehearsed with <b>{r.patch.rehearsal?.query}</b> · limit{" "}
+                {r.patch.rehearsal?.limit}
+              </p>
+              <ol className="compiled">
+                {r.patch.plan.steps.map((s) => (
+                  <li key={s.op}>
+                    {s.op === "enter" ? "Press" : s.op} <code>{s.arg}</code>
+                  </li>
+                ))}
+              </ol>
+              {!saved && current?.version === r.version && (
+                <small>
+                  Saving makes this the default for future {sites[r.site].name}{" "}
+                  runs in this workspace.
+                </small>
+              )}
+            </>
+          ) : (
+            <>
+              <h3>Verified selector repair</h3>
+              <small>
+                Method · {r.patch.method} · Checked in a fresh browser context
+              </small>
+              <p>
+                − {r.patch.from}
+                <br />+ {r.patch.to}
+              </p>
+            </>
+          )}
+          {saved ? (
+            <p role="status">Saved as v{saved}</p>
+          ) : current?.version === r.version ? (
             <button disabled={busy} onClick={() => change()}>
               Save as v{r.version + 1}
             </button>
@@ -998,6 +1050,13 @@ type Observation = {
   failed: number;
   active: number;
   without_ai: number;
+  replays: number;
+  taught: number;
+  average_seconds: number | null;
+  local_tokens: number;
+  cloud_tokens: number | null;
+  reserved_usd: number;
+  unmetered: number;
   repairs: number;
   local_calls: number;
   cloud_calls: number;
@@ -1044,9 +1103,21 @@ function Insights({ inspect }: { inspect: (id: string) => void }) {
         {error ? "Could not load insights. Retrying…" : "Loading insights…"}
       </p>
     );
-  const sum = (
-    field: "runs" | "completed" | "without_ai" | "repairs" | "failed",
-  ) => report.sites.reduce((n, r) => n + r[field], 0);
+  const sum = (field: Exclude<keyof Observation, "site">) =>
+    report.sites.reduce((n, r) => n + (r[field] ?? 0), 0);
+  const completed = sum("completed");
+  const avg =
+    report.sites.reduce(
+      (n, s) => n + s.completed * (s.average_seconds ?? 0),
+      0,
+    ) / completed;
+  const measured = report.sites.flatMap((s) =>
+    baseline
+      .filter((b) => b.site === s.site)
+      .map((b) => ({ runs: s.replays, tokens: b.tokens * s.replays })),
+  );
+  const eligible = measured.reduce((n, r) => n + r.runs, 0);
+  const estimate = Math.round(measured.reduce((n, r) => n + r.tokens, 0));
   const total = sum("completed") + sum("failed");
   function p95(value: number | null) {
     return value === null ? "—" : value.toFixed(2) + "s";
@@ -1094,6 +1165,61 @@ function Insights({ inspect }: { inspect: (id: string) => void }) {
           </div>
         ))}
       </div>
+      <section className="table usage">
+        <h2>Inference and cost</h2>
+        <dl>
+          {[
+            [
+              "Completed without AI",
+              completed
+                ? Math.round((100 * sum("without_ai")) / completed) + "%"
+                : "—",
+            ],
+            ["Avg. completed run", completed ? avg.toFixed(2) + " s" : "—"],
+            [
+              "Local calls / tokens",
+              sum("local_calls") + " / " + sum("local_tokens"),
+            ],
+            [
+              "Cloud calls / tokens",
+              sum("cloud_calls") +
+                " / " +
+                sum("cloud_tokens") +
+                (sum("unmetered") ? " + unknown" : ""),
+            ],
+            ["Cloud budget reserved", "$" + sum("reserved_usd").toFixed(2)],
+            [
+              "Est. planning tokens avoided",
+              eligible ? "≈ " + estimate.toLocaleString() : "—",
+            ],
+          ].map(([name, v]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <small>
+          Past 14 days · {sum("taught")} verified teaching{" "}
+          {sum("taught") === 1 ? "run" : "runs"}. Reserved budget can differ
+          from actual charges.
+        </small>
+        <details>
+          <summary>How the estimate works</summary>
+          <p>
+            We counted {eligible} eligible{" "}
+            {eligible === 1 ? "replay" : "replays"} and applied the average Qwen
+            2.5 3B planning cost for each site. Each average comes from two
+            matched live searches. We exclude teaching, plain-English requests
+            and sites without matching results.
+          </p>
+          {baseline.map((b) => (
+            <p key={b.site}>
+              {sites[b.site as Site].name} · {b.tokens} tokens per plan
+            </p>
+          ))}
+        </details>
+      </section>
       <div className="table">
         <div className="tablehead">
           <h2>Website performance</h2>
@@ -1196,8 +1322,10 @@ function Insights({ inspect }: { inspect: (id: string) => void }) {
 
 function App() {
   const [draft, setDraft] = useState<Draft | undefined>(recordedLookup);
+  const [teach, setTeach] = useState(false);
   const [scheduleDraft, setScheduleDraft] = useState(false);
   function clearComposer() {
+    setTeach(false);
     setDraft(undefined);
     compose(undefined);
     setScheduleDraft(false);
@@ -1384,14 +1512,27 @@ function App() {
                 }
               </p>
             </div>
-            <button
-              className="primary"
-              onClick={() => compose("github")}
-              disabled={!session}
-            >
-              <Plus size={18} />
-              {page === "Schedules" ? "New schedule" : "New run"}
-            </button>
+            <div className="runButtons">
+              {(overview || page === "Workflows") && (
+                <button
+                  disabled={!session}
+                  onClick={() => {
+                    setTeach(true);
+                    compose("github");
+                  }}
+                >
+                  Teach workflow
+                </button>
+              )}
+              <button
+                className="primary"
+                onClick={() => compose("github")}
+                disabled={!session}
+              >
+                <Plus size={18} />
+                {page === "Schedules" ? "New schedule" : "New run"}
+              </button>
+            </div>
           </div>
           {error && <p role="alert">{error}</p>}
           {overview && (
@@ -1642,6 +1783,7 @@ function App() {
       {pair && <PairClient close={() => setPair(false)} />}
       {site && (
         <Composer
+          teach={teach}
           draft={draft}
           recurring={draft ? scheduleDraft : page === "Schedules"}
           schedule={() => {

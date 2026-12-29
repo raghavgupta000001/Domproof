@@ -45,7 +45,12 @@ class Schedule(Strict):
 
     @model_validator(mode="after")
     def check(self):
-        if self.request.site == "booking" or self.request.natural or self.request.cloud:
+        if (
+            self.request.site == "booking"
+            or self.request.natural
+            or self.request.cloud
+            or self.request.teach
+        ):
             raise ValueError("Schedule typed reads only")
         if not 2000 <= self.start.year <= 2100:
             raise ValueError("Invalid year")

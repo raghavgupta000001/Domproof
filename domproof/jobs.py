@@ -52,6 +52,7 @@ class Request(Strict):
     site: Literal["github", "wikipedia", "rail", "pypi", "jobs", "lab", "booking", "timetable"]
     query: str = ""
     natural: bool = False
+    teach: bool = False
     limit: int = Field(default=5, ge=1, le=5)
     case: str = "clean"
     repair: bool = False
@@ -60,6 +61,14 @@ class Request(Strict):
 
     @model_validator(mode="after")
     def validate_request(self):
+        if self.teach and (
+            self.site not in READS
+            or self.site == "lab"
+            or self.natural
+            or self.repair
+            or self.cloud
+        ):
+            raise ValueError("Teaching requires a typed public lookup without assistance")
         if self.cloud and (self.site != "github" or not self.repair or self.natural):
             raise ValueError("Gemini requires a single typed GitHub run with repair enabled")
         if self.natural and intent_site(self.query) != self.site:
@@ -214,9 +223,15 @@ class Jobs:
                     or not row["result"]
                 ):
                     raise Stop("UNVERIFIED_PATCH")
-                plan = {**head["plan"], "label": row["patch"]["to"]}
+                if row["request"].get("teach"):
+                    plan = row["patch"]["plan"]
+                    if plan["site"] != site:
+                        raise Stop("UNVERIFIED_PATCH")
+                    reason = "Taught and verified"
+                else:
+                    plan = {**head["plan"], "label": row["patch"]["to"]}
+                    reason = "Verified repair"
                 Workflow.model_validate_json(json.dumps(plan))
-                reason = "Verified repair"
             elif not change.run_id and change.version and change.version < change.parent:
                 old = await one(
                     db,

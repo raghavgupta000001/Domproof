@@ -1040,3 +1040,53 @@ section a:hover {
   font-size: 13px;
   margin: 0 0 18px;
 }
+.runButtons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.compiled {
+  padding-left: 22px;
+  text-transform: capitalize;
+}
+.compiled code {
+  text-transform: none;
+  color: #096659;
+}
+.usage {
+  margin: 22px 0;
+  padding: 22px;
+}
+.usage dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin: 18px 0;
+}
+.usage dt,
+.usage details {
+  font-size: 13px;
+  color: var(--muted);
+}
+.usage dd {
+  margin: 4px 0 0;
+  font-size: 21px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.usage summary {
+  margin-top: 12px;
+  cursor: pointer;
+  color: #096659;
+}
+@media (max-width: 760px) {
+  .usage dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .title:has(.runButtons) {
+    flex-wrap: wrap;
+  }
+  .usage dd {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,25 @@
+{"started": "2026-12-29T14:46:21.741983+00:00", "model": "qwen2.5:3b"}
+{"site": "github", "query": "task queues language:Python", "method": "teach", "results": [{"name": "celery/celery", "url": "https://github.com/celery/celery"}], "ms": 5340, "calls": 0, "tokens": 0}
+{"site": "github", "query": "databases language:Rust", "method": "verify", "results": [{"name": "tursodatabase/turso", "url": "https://github.com/tursodatabase/turso"}], "ms": 4005, "calls": 0, "tokens": 0}
+{"site": "github", "query": "task queues language:Python", "method": "plan", "error": "INVALID_PLAN", "ms": 32168, "calls": 1, "tokens": 123}
+{"site": "github", "query": "task queues language:Python", "method": "replay", "results": [{"name": "celery/celery", "url": "https://github.com/celery/celery"}], "ms": 3876, "calls": 0, "tokens": 0}
+{"site": "github", "query": "databases language:Rust", "method": "replay", "results": [{"name": "tursodatabase/turso", "url": "https://github.com/tursodatabase/turso"}], "ms": 3690, "calls": 0, "tokens": 0}
+{"site": "github", "query": "databases language:Rust", "method": "plan", "error": "INVALID_PLAN", "ms": 12745, "calls": 1, "tokens": 120}
+{"site": "pypi", "query": "requests", "method": "teach", "results": [{"name": "requests 2.34.2", "url": "https://pypi.org/project/requests/"}], "ms": 1497, "calls": 0, "tokens": 0}
+{"site": "pypi", "query": "fastapi", "method": "verify", "results": [{"name": "fastapi 0.170.2", "url": "https://pypi.org/project/fastapi/"}], "ms": 1559, "calls": 0, "tokens": 0}
+{"site": "pypi", "query": "requests", "method": "plan", "results": [{"name": "requests 2.34.2", "url": "https://pypi.org/project/requests/"}], "ms": 9613, "calls": 1, "tokens": 99}
+{"site": "pypi", "query": "requests", "method": "replay", "results": [{"name": "requests 2.34.2", "url": "https://pypi.org/project/requests/"}], "ms": 985, "calls": 0, "tokens": 0}
+{"site": "pypi", "query": "fastapi", "method": "replay", "results": [{"name": "fastapi 0.170.2", "url": "https://pypi.org/project/fastapi/"}], "ms": 1552, "calls": 0, "tokens": 0}
+{"site": "pypi", "query": "fastapi", "method": "plan", "results": [{"name": "fastapi 0.170.2", "url": "https://pypi.org/project/fastapi/"}], "ms": 11548, "calls": 1, "tokens": 100}
+{"site": "jobs", "query": "latest", "method": "teach", "results": [{"name": "Backend Engineer, Data Pipelines", "url": "https://www.python.org/jobs/8239/"}], "ms": 2124, "calls": 0, "tokens": 0}
+{"site": "jobs", "query": "intern", "method": "verify", "results": [{"name": "Software Developer Intern (Python / Full-Stack)", "url": "https://www.python.org/jobs/8228/"}], "ms": 2609, "calls": 0, "tokens": 0}
+{"site": "jobs", "query": "latest", "method": "plan", "results": [{"name": "Backend Engineer, Data Pipelines", "url": "https://www.python.org/jobs/8239/"}], "ms": 15965, "calls": 1, "tokens": 98}
+{"site": "jobs", "query": "latest", "method": "replay", "results": [{"name": "Backend Engineer, Data Pipelines", "url": "https://www.python.org/jobs/8239/"}], "ms": 2788, "calls": 0, "tokens": 0}
+{"site": "jobs", "query": "intern", "method": "replay", "results": [{"name": "Software Developer Intern (Python / Full-Stack)", "url": "https://www.python.org/jobs/8228/"}], "ms": 3024, "calls": 0, "tokens": 0}
+{"site": "jobs", "query": "intern", "method": "plan", "results": [{"name": "Software Developer Intern (Python / Full-Stack)", "url": "https://www.python.org/jobs/8228/"}], "ms": 14357, "calls": 1, "tokens": 98}
+{"site": "rail", "query": "12951", "method": "teach", "results": [{"name": "12951 - NDLS TEJAS RAJ", "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en"}], "ms": 3532, "calls": 0, "tokens": 0}
+{"site": "rail", "query": "12002", "method": "verify", "results": [{"name": "12002 - SHATABDI EXPRES", "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en"}], "ms": 2605, "calls": 0, "tokens": 0}
+{"site": "rail", "query": "12951", "method": "plan", "results": [{"name": "12951 - NDLS TEJAS RAJ", "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en"}], "ms": 8694, "calls": 1, "tokens": 102}
+{"site": "rail", "query": "12951", "method": "replay", "results": [{"name": "12951 - NDLS TEJAS RAJ", "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en"}], "ms": 3155, "calls": 0, "tokens": 0}
+{"site": "rail", "query": "12002", "method": "replay", "results": [{"name": "12002 - SHATABDI EXPRES", "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en"}], "ms": 2952, "calls": 0, "tokens": 0}
+{"site": "rail", "query": "12002", "method": "plan", "results": [{"name": "12002 - SHATABDI EXPRES", "url": "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=en"}], "ms": 9932, "calls": 1, "tokens": 102}
