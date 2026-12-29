@@ -1,4 +1,4 @@
-# Stage 3 · Repair experiments and workload controls
+# Repair experiments and workload controls
 
 The [local dashboard](http://127.0.0.1:8097) runs scheduled reads, shows pending approvals and pairs with a local MCP client. The cloud experiment runs separately in a terminal. The service and MCP client never receive a Gemini key.
 
@@ -9,10 +9,10 @@ The [local dashboard](http://127.0.0.1:8097) runs scheduled reads, shows pending
 From the repository root, follow the [Python setup](../../README.md#command-line), activate the virtual environment and run the following commands. The optional requirements install the MCP SDK and the memory sampler on the host.
 
 ```bash
-python -m pip install -r requirements-stage3.txt
+python -m pip install -r requirements-tools.txt
 docker compose -f compose.yaml -f compose.linux.yaml up -d --build --wait
 DOMPROOF_TEST_DB=1 python -m pytest -q
-python tests/check_stage3.py
+python tests/check_workloads.py
 python benchmarks/smoke.py --rounds 1 --output .domproof/smoke.json
 python benchmarks/load.py
 python -m domproof.experiment

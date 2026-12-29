@@ -1,9 +1,0 @@
-% Measured results in docs/watch/README.md, docs/live/README.md and docs/stage3/README.md.
-\noindent\textbf{Domproof --- Browser Workflow Engine}\hfill Dec 2026\\
-{\small\itshape Python $\cdot$ FastAPI $\cdot$ Playwright $\cdot$ PostgreSQL $\cdot$ Redis Streams $\cdot$ React $\cdot$ Kubernetes}\par
-\begin{itemize}
-  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-  \item Built a Chrome extension and workflow engine to capture public lookups, schedule replays and compare results across a rolling \textbf{14-day window}.
-  \item Implemented a PostgreSQL transactional outbox, renewable worker leases and idempotent requests for Redis Streams delivery. Verified scaling from \textbf{one to two workers} and back on a single-node Kubernetes cluster.
-  \item Designed selector repair with local inference, independent browser verification, explicit approval and version rollback. Tracked queue latency, failures and model calls in Prometheus and Grafana.
-\end{itemize}

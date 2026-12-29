@@ -1,0 +1,142 @@
+# Development
+
+Run these commands from the repository root. For the dashboard, start with the [Docker quickstart](../README.md#run-locally).
+
+## Docker networking
+
+From this project directory on Linux, start the browser worker, React console, FastAPI, Redis and PostgreSQL with Docker Compose.
+
+```bash
+docker compose -f compose.yaml -f compose.linux.yaml up -d --build --wait
+```
+
+Open **http://127.0.0.1:8097** once the API is ready. The Linux override lets the worker reach the workstation's local Ollama service through host networking. For ordinary typed runs and the offline test scenarios, the portable command `docker compose up -d --build --wait` works on an isolated Compose network. That configuration expects Ollama to be reachable at `host.docker.internal` for model-assisted workflows. The dashboard requires no Gemini key. The [monitoring and cloud options](watch/README.md#optional-monitoring) are disabled by default.
+
+To stop this workspace while retaining data, use `docker compose -f compose.yaml -f compose.linux.yaml down`. The default database, queue and API ports are 55438, 55439 and 8097. Set `DOMPROOF_DB_PORT`, `DOMPROOF_REDIS_PORT` and `DOMPROOF_PORT` before startup to change the host bindings. The local CLI and smoke tests assume the defaults unless configured separately.
+
+## Durability and limits
+
+- The API assigns an opaque browser session in an HTTP-only, same-site cookie. Each session has separate runs, approvals and version history. Clearing the cookie loses access to that workspace. PostgreSQL retains run data. Keep the service local. It has no production access controls.
+- Each new workspace receives built-in plans. Dashboard revisions are separate from CLI teaching history. Submitting a run pins its version. Reuse the same `Idempotency-Key` and payload to retrieve the same run. A different payload conflicts.
+- PostgreSQL stores run state, step events and an outbox timestamp together. A dispatcher publishes run IDs to Redis Streams. Workers renew a 20-second lease. Expired jobs are reclaimed. Safe reads restart in a clean context after a crash. Browser tabs are never serialized.
+- WebSocket events resume after the last sequence number. OpenTelemetry emits JSON span timings with one trace ID across API, queue and browser. Use `docker compose logs api worker` to correlate a run. Raw prompts and model keys are excluded from span output.
+- Approval is single-use, expires in ten minutes and is bound to the original owner, workflow version and exact preview. A separate receipt transaction allows reconciliation after interruption. The guarantee applies only to the controlled local ledger.
+- The dashboard is served from the API image. To rebuild locally outside Docker, run `(cd frontend && npm ci && npm run build) && python3 deploy/build_tour.py`. Run the API and worker from the project root using `python -m uvicorn domproof.api:app --port 8097` and `python -m domproof.worker` in separate terminals with the virtual environment active and only the database and Redis containers running.
+
+## Live checks
+
+After Python setup and full Compose startup, run `python -m benchmarks.live`. It uses Chrome and the running service. Check `.domproof/live-results/results.json` for successes and failures. For the recorded observations and verification rules, see [the live report](live/README.md).
+
+## Set up a fresh checkout
+
+Use Python 3.11+, Google Chrome and Docker Compose. The following commands assume Bash.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m playwright install ffmpeg
+docker compose up -d --wait db queue
+domproof init
+domproof teach 'artificial intelligence language:Python'
+domproof show
+domproof replay 'databases language:Rust' --limit 2
+```
+
+For Playwright's bundled browser, install Chromium with `python -m playwright install chromium` and set `export DOMPROOF_BROWSER=chromium`. The default database is a local development instance on 127.0.0.1 port 55438. Set `DOMPROOF_DB_PASSWORD` before first initialization to override the development password, or set `DOMPROOF_DATABASE_URL` to use a separate database. Stop this Compose service with `docker compose stop db`. The named volume retains workflows.
+
+For natural language, discovery or model-assisted repairs, start local Ollama with `qwen2.5:3b` available at 127.0.0.1 port 11434. Set `DOMPROOF_MODEL` to select another installed local model. Typed replay and deterministic tests work without Ollama.
+
+## Command line
+
+[Browser recording](replay/github.webm) · [Replay samples](replay/replays.json)
+
+After teaching the GitHub workflow, try a new query.
+
+```bash
+docker compose up -d --wait db queue
+domproof replay 'task queues language:Python' --limit 3
+domproof ask 'Find five Python repositories related to artificial intelligence on GitHub' --headed
+```
+
+The typed replay after setup is model-free. The second uses the local Ollama service. Leave off `--headed` on a machine without a display. Output is JSON. For a video, add `--record demo.webm` with a new filename.
+
+## Railway CLI
+
+The first command records a lookup and checks it with a second number. The remaining commands use that saved version.
+
+```bash
+domproof teach 12002 --site rail
+domproof replay 12951 --site rail
+domproof ask 'Find train 22436'
+```
+
+## How it works
+
+1. **Demonstrate.** `domproof baseline 'computer vision'` uses the hand-written path without PostgreSQL. `teach` records the same successful actions, compiles typed slots, then checks another input in a fresh browser before publishing. The trace covers open, click, fill, Enter, verification and extraction. It records runner actions, not arbitrary mouse activity.
+2. **Replay.** The [GitHub JSON](replay/workflow.json) accepts six specific operations in order. PyPI and Wikipedia use the same interpreter with three operations for direct lookup, verification and extraction. `replay` loads the latest version or a pinned `--version 1`. It checks the search URL, query, heading and each repository name/link pair. Result order can change. The runner stops on access challenges, rate limits, ambiguous controls or an unverified destination.
+3. **Route.** `ask` handles English commands about GitHub repositories. Local schema-constrained extraction and input checks restrict the query and result count to one through five. Supply a public topic. Unsupported or incomplete requests return an error and a suggested next step.
+4. **Repair.** Resolve the scoped textbox by label and known aliases. On a miss, `--repair local` permits one model suggestion from a short list of visible textbox labels. Changes require a checked destination, valid result links, explicit acceptance of the proposed label, a second replay and a current parent version. `history` lists immutable versions. Rollback appends a copy.
+
+## Reproduce a repair offline
+
+The lab uses synthetic pages intercepted entirely in Playwright. The fixture deliberately renames a search field and adds an unrelated user-search control. GitHub's workflow history is separate.
+
+```bash
+domproof teach 'demo' --site lab
+domproof replay 'robotics' --site lab --case rename --repair local
+# Inspect the diff and accept only the expected label.
+domproof replay 'robotics' --site lab --case rename --repair local --accept-label 'Search repositories'
+domproof replay 'compilers' --site lab --case rename
+domproof history --site lab
+domproof rollback 1 --site lab
+```
+
+Use the relevant earlier version from history for rollback. Try `--case duplicate`, `--case challenge` or `--case 503` to see deliberate stops. With the repaired version selected, `--case wrong` sends the search to the wrong result type. No failure should publish a patch.
+
+## Constrained discovery experiment
+
+`domproof discover --provider local` asks Qwen to choose one of two synthetic fields and order five actions after the browser opens the lab. The runner checks the returned sequence before acting. It compiles, rehearses and saves only a verified plan. Replay with `domproof replay demo --site lab --case rename`.
+
+The opt-in `--provider gemini` adapter uses [Google's generateContent interface](https://aistudio.google.com/api-reference/generate-content). Only a fixed task and two synthetic labels are sent. No credentials are read from a file. Set the following environment variables only for a deliberate paid test.
+
+| Variable | Meaning |
+|---|---|
+| `GEMINI_API_KEY` | Provider key, supplied privately in the environment |
+| `DOMPROOF_GEMINI_MODEL` | Model ID supporting JSON responses |
+| `DOMPROOF_GEMINI_CALL_CEILING_USD` | Operator's conservative maximum price for the bounded call |
+| `DOMPROOF_CLOUD_BUDGET_USD` | Allowed amount for this invocation |
+
+The adapter refuses missing or over-budget estimates, sends at most one request and caps generated tokens at 256. It relies on your price estimate and cannot enforce provider billing. The CLI cloud generation path was tested with an HTTP mock. See the separate [worker fallback](watch/README.md#optional-cloud-fallback) for its consent rules and accounting. The local path ran with real Qwen. Neither model has access to arbitrary browser commands.
+
+## Verification
+
+```bash
+python -m pytest -q
+DOMPROOF_TEST_DB=1 python -m pytest -q
+python tests/check_router.py
+python tests/check_live.py
+ruff check domproof tests
+```
+
+The default test suite uses real browser contexts with offline pages. Database tests use a temporary schema and need permission to create it. The router check uses local Ollama and refreshes the [20-prompt report](replay/routing.json). The last Python script sends six public searches to GitHub and prints a report. Respect site access restrictions and stop if challenged.
+
+| Check | Evidence from the development run |
+|---|---|
+| Live GitHub | [Teaching run](replay/teach.json), [plain-English search](replay/ask.json), [six replays](replay/replays.json) |
+| Indian Railways | [Train lookup and changed inputs](live/README.md) |
+| Live dashboard | [Search results and failures](live/runs.png) |
+
+## Boundaries
+
+Use public, non-sensitive search terms. Each website receives its public lookup. Job title filters run locally. Terminal output, shell history and optional recordings can contain the query. The local run log in `.domproof/runs.jsonl` omits raw prompts, results and page data. Input filters reject common credential patterns but cannot detect every secret. Browser sessions are temporary. External websites are read-only. Only the local simulation can issue a receipt. Arbitrary site discovery and personal account login are outside this release.
+
+## GitHub Actions
+
+[Checks](../.github/workflows/ci.yml) run on pull requests, pushes to main and manual dispatch. They check Python formatting, run the browser and database tests with PostgreSQL and Redis, check the recorder and package the product tour, verify the dashboard build, then exercise the API and worker images together. The automated checks use local fixtures and require no model credentials. Live website checks stay opt-in.
+
+Run the image check locally with `bash .github/check-images.sh`. Docker Compose uses a temporary project and host ports 58197, 58438 and 58439. It removes its containers and test database when finished.
+
+[Delivery](../.github/workflows/release.yml) runs on a new three-part version tag like `v1.0.0`. The tag must match the package version in `pyproject.toml`. After the checks pass, the release job builds and tests both images before pushing those same images to GitHub Container Registry. The repository must allow Actions to write packages. The built-in GitHub token supplies registry access.
+
+The image names are `ghcr.io/owner/repository-api` and `ghcr.io/owner/repository-worker`, each tagged with the package version and full commit SHA prefixed by `sha-`. Deployment to a running host remains a separate operation. See [the rollback guide](release/OPERATIONS.md) before upgrading a stack.

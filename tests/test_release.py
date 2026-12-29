@@ -19,7 +19,7 @@ def test_integrity():
 
 
 def test_score_requires_exact_coverage():
-    file = Path(__file__).parents[1] / "docs/stage4/initial.jsonl"
+    file = Path(__file__).parents[1] / "docs/release/initial.jsonl"
     rows = [json.loads(line) for line in file.read_text().splitlines()]
     assert score(rows, 1)["gate"] is False
     with pytest.raises(ValueError):

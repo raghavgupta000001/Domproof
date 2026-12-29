@@ -19,7 +19,7 @@ Back up the database, then rebuild the API and worker together. Startup adds the
 - The [benchmark report](README.md) distinguishes the failed initial gate from the post-fix regression run.
 - The [clean Compose checks](clean-smoke.json) exercise nine outcomes, including intentional stops, a denial and an approved local receipt.
 - The [demo evidence](demo.json) records package names, workflow versions and actual outcomes. The only public site required by that recording is PyPI.
-- The [Stage 3 report](../stage3/README.md) covers separate concurrency and single-node Kubernetes tests.
+- The [performance report](../performance/README.md) covers separate concurrency and single-node Kubernetes tests.
 
 ## Limits
 

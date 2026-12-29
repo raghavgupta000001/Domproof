@@ -28,10 +28,10 @@ jobs:
           cache: pip
           cache-dependency-path: |
             pyproject.toml
-            requirements-stage3.txt
+            requirements-tools.txt
       - name: Install the project and Chromium
         run: |
-          python -m pip install -e '.[dev]' -r requirements-stage3.txt
+          python -m pip install -e '.[dev]' -r requirements-tools.txt
           python -m playwright install --with-deps chromium --no-shell
       - name: Check Python and Compose files
         run: |

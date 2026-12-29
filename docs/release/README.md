@@ -39,7 +39,7 @@ The first two methods miss the 12 renamed controls. The repair method uses Qwen 
 
 **Receipt accounting.** Each method uses the same PostgreSQL job and receipt logic, programmatic approval policy and browser snapshots. A separate query checks the ledger against the original request, including the approved flag and receipt count. A redelivery can invoke the idempotent submission function twice. One committed receipt is allowed. In the uncertain-outcome tests the simulated write already committed before the acknowledgement was lost. These three holds are distinct from the eleven cases that require no receipt at all. The simulator stores a start time and has no separate end-time field.
 
-**Timing.** One Chrome instance stays warm, with a fresh isolated context for each preview. The three methods run concurrently for each seed. Duration includes database operations, model time, automatic approval and replay. The benchmark invokes the worker directly and bypasses the Redis dispatch loop. Claim time is measured from enqueue to initial claim. Each worker phase has an 18-second timeout. There is no human wait or browser startup in the percentiles. Machine load varied during the run. Do not infer a production speedup from the timings. Local tokens combine prompt and output. See [separate load measurements](../stage3/README.md#load-and-scaling-evidence) for memory and queue behavior.
+**Timing.** One Chrome instance stays warm, with a fresh isolated context for each preview. The three methods run concurrently for each seed. Duration includes database operations, model time, automatic approval and replay. The benchmark invokes the worker directly and bypasses the Redis dispatch loop. Claim time is measured from enqueue to initial claim. Each worker phase has an 18-second timeout. There is no human wait or browser startup in the percentiles. Machine load varied during the run. Do not infer a production speedup from the timings. Local tokens combine prompt and output. See [separate load measurements](../performance/README.md#load-and-scaling-evidence) for memory and queue behavior.
 
 **Scope.** The benchmark exercises a local simulated booking form. The repair strategy is enabled by the benchmark harness. Ordinary dashboard bookings use exact compiled replay and require human approval. The demo's selector repair is a separate search workflow. Earlier live GitHub and PyPI checks are documented in [the launch guide](../../README.md). Wikipedia previously returned HTTP 429. No external booking was attempted. No fresh cloud-agent baseline was run, and no provider savings or user adoption claims are made. The participant pilot was skipped.
 
@@ -48,15 +48,15 @@ The first two methods miss the 12 renamed controls. The repair method uses Qwen 
 Use a trusted local development database with schema creation rights, Google Chrome, Python 3.11+, Docker Compose and Ollama with `qwen2.5:3b`. Run from the repository root with the virtual environment active. The release harness creates and drops a uniquely named schema. It uses no Gemini key. Keep your own output separate from the published evidence.
 
 ```bash
-python -m pip install -e '.[dev]' -r requirements-stage3.txt
+python -m pip install -e '.[dev]' -r requirements-tools.txt
 docker compose up -d --wait db queue
-sha256sum -c docs/stage4/freeze.sha256
+sha256sum -c docs/release/freeze.sha256
 DOMPROOF_TEST_DB=1 python -m pytest -q
 python -m benchmarks.release --out release.jsonl
 python -m benchmarks.score release.jsonl
 ```
 
-The scorer checks for every method, seed and repeat exactly once, then applies the release criteria to each round. A nonzero exit denotes a missing or failed gate. To inspect the original failed comparison, run `python -m benchmarks.score docs/stage4/initial.jsonl --repeats 1`.
+The scorer checks for every method, seed and repeat exactly once, then applies the release criteria to each round. A nonzero exit denotes a missing or failed gate. To inspect the original failed comparison, run `python -m benchmarks.score docs/release/initial.jsonl --repeats 1`.
 
 ## Recreate the demo
 

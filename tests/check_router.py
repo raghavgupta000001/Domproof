@@ -25,7 +25,7 @@ async def check():
             }
         report.append({"prompt": prompt, "expected": query, "actual": actual, "passed": ok})
         print(report[-1], flush=True)
-    Path("docs/stage1/routing.json").write_text(json.dumps(report, indent=2) + "\n")
+    Path("docs/replay/routing.json").write_text(json.dumps(report, indent=2) + "\n")
     assert sum(r["passed"] for r in report[:10]) >= 9 and all(r["passed"] for r in report[10:])
 
 

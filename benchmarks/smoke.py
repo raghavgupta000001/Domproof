@@ -1,4 +1,4 @@
-"""Local Stage 2 exercise. Requires a running API and worker. No external websites."""
+"""Local dashboard smoke test. Requires a running API and worker. No external websites."""
 
 import argparse
 import json

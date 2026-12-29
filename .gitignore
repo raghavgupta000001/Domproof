@@ -10,3 +10,11 @@ dist/
 node_modules/
 *.tsbuildinfo
 .coverage
+
+# Local planning and application materials
+/DOMPROOF_PLAN.md
+/Domproof-Proposal.pdf
+/Domproof-Roadmap.pdf
+/ROADMAP.md
+/docs/resume-entry.tex
+/docs/**/PILOT.md
